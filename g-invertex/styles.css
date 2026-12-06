@@ -3274,3 +3274,6 @@ kbd {
 .pop-coords[hidden] { display: none; }
 .pop-coords .pc-k { color: var(--muted); margin-right: var(--sp-1); }
 .pop-coords code { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink); word-break: break-word; }
+.pop-coords .pc-frame { color: var(--accent); font-size: var(--fs-xs); margin-bottom: var(--sp-1); }
+#btnOxySetup.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.settings-grid .btn[hidden] { display: none; }

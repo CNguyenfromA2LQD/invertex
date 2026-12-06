@@ -1129,10 +1129,33 @@ function openThemeModModal() {
 }
 
 document.getElementById('btnThemeMod').addEventListener('click', openThemeModModal);
-document.getElementById('btnAxes').addEventListener('click', (e) => {
+function syncOxyButtons() {
+  document.getElementById('btnAxes').classList.toggle('active', uiState.showAxes);
+  const cfg = uiState.oxy;
+  document.getElementById('btnOxyReset').hidden = !cfg;
+  const unitBtn = document.getElementById('btnOxyUnit');
+  unitBtn.hidden = !(cfg && cfg.dirKind === 'point');
+  unitBtn.textContent = cfg && cfg.unitMode === 'world' ? 'Đơn vị: mặc định' : 'Đơn vị: OP = 1';
+  document.getElementById('btnOxySetup').classList.toggle('active', uiState.tool === 'set_oxy');
+}
+document.getElementById('btnAxes').addEventListener('click', () => {
   uiState.showAxes = !uiState.showAxes;
-  e.currentTarget.classList.toggle('active', uiState.showAxes);
+  syncOxyButtons();
   scheduler.requestRender();
+});
+document.getElementById('btnOxySetup').addEventListener('click', () => {
+  document.getElementById('settingsPopover')?.classList.remove('open');
+  setTool(uiState.tool === 'set_oxy' ? 'move' : 'set_oxy');
+});
+document.getElementById('btnOxyUnit').addEventListener('click', () => {
+  if (!uiState.oxy) return;
+  uiState.oxy.unitMode = uiState.oxy.unitMode === 'world' ? 'dir' : 'world';
+  syncOxyButtons(); markProjectDirty('scene'); scheduler.requestRender();
+});
+document.getElementById('btnOxyReset').addEventListener('click', () => {
+  uiState.oxy = null;
+  syncOxyButtons(); markProjectDirty('scene'); scheduler.requestRender();
+  showToast('Đã về hệ trục mặc định');
 });
 
 // Upgrade Sidebar Tool Icons with Crisp Geometric SVGs

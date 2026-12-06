@@ -466,30 +466,38 @@ function lineEquationParts(a, b, c) {
 }
 function describeNodeCoords(node) {
   if (!node || !node.result || !node.result.defined) return '';
+  const f = getOxyFrame();
   const v = node.result.value;
   const row = (k, t) => `<div><span class="pc-k">${k}</span> <code>${t}</code></div>`;
-  if (v.kind === 'point') return row('Toạ độ', `(${fmtCoord(v.x)}; ${fmtCoord(v.y)})`.replace(/-/g, '−'));
+  const pt = (x, y) => `(${fmtCoord(x)}; ${fmtCoord(y)})`.replace(/-/g, '−');
+  const loc = (p) => worldToOxy(f, p.x, p.y);
+  // phương trình đường thẳng world a x + b y + c = 0 → trong hệ Oxy
+  const lineLocal = (a, b, c) => ({ a: f.s * (a * f.ux + b * f.uy), b: f.s * (-a * f.uy + b * f.ux), c: a * f.ox + b * f.oy + c });
+  let head = '';
+  if (f.custom) head = `<div class="pc-frame">Hệ Oxy: O = ${f.originLabel}${f.dirLabel ? `, Ox hướng ${f.dirLabel}` : ''}${f.s !== 1 ? ` · 1 đơn vị = ${fmtCoord(f.s)}` : ''}</div>`;
+  if (v.kind === 'point') { const q = loc(v); return head + row('Toạ độ', pt(q.x, q.y)); }
   if (v.kind === 'circle') {
-    const h = v.center.x, k = v.center.y, r = v.radius;
-    const sq = (c, s) => (Math.abs(c) < 5e-7 ? `${s}²` : `(${s}${c > 0 ? ' − ' : ' + '}${fmtCoord(Math.abs(c))})²`);
+    const c = loc(v.center), r = v.radius / f.s, h = c.x, k = c.y;
+    const sq = (cc, t) => (Math.abs(cc) < 5e-7 ? `${t}²` : `(${t}${cc > 0 ? ' − ' : ' + '}${fmtCoord(Math.abs(cc))})²`);
     const D = -2 * h, E = -2 * k, F = h * h + k * k - r * r;
     const lin = signedTerm(D, 'x', false) + signedTerm(E, 'y', false) + signedTerm(F, '', false);
-    return row('Tâm', `(${fmtCoord(h)}; ${fmtCoord(k)})`.replace(/-/g, '−')) + row('Bán kính', fmtCoord(r))
+    return head + row('Tâm', pt(h, k)) + row('Bán kính', fmtCoord(r))
       + row('Phương trình', `${sq(h, 'x')} + ${sq(k, 'y')} = ${fmtCoord(r * r)}`)
       + row('Khai triển', `x² + y²${lin.replace(/-/g, '−')} = 0`);
   }
-  let a, b, c, extra = '';
-  if (v.kind === 'line') { a = v.a; b = v.b; c = v.c; }
+  let L, extra = '';
+  if (v.kind === 'line') L = lineLocal(v.a, v.b, v.c);
   else if (v.kind === 'segment' || v.kind === 'ray') {
     const p1 = v.kind === 'segment' ? v.p1 : v.origin, p2 = v.kind === 'segment' ? v.p2 : v.through;
-    const L = lineFromTwoPoints(p1, p2);
-    if (!L.defined) return '';
-    ({ a, b, c } = L.value);
-    extra = row(v.kind === 'segment' ? 'Đầu mút' : 'Gốc tia', `(${fmtCoord(p1.x)}; ${fmtCoord(p1.y)})${v.kind === 'segment' ? ` — (${fmtCoord(p2.x)}; ${fmtCoord(p2.y)})` : ''}`.replace(/-/g, '−'));
-    if (v.kind === 'segment') extra += row('Độ dài', fmtCoord(Math.hypot(p2.x - p1.x, p2.y - p1.y)));
+    const W = lineFromTwoPoints(p1, p2);
+    if (!W.defined) return '';
+    L = lineLocal(W.value.a, W.value.b, W.value.c);
+    const q1 = loc(p1), q2 = loc(p2);
+    extra = row(v.kind === 'segment' ? 'Đầu mút' : 'Gốc tia', v.kind === 'segment' ? `${pt(q1.x, q1.y)} — ${pt(q2.x, q2.y)}` : pt(q1.x, q1.y));
+    if (v.kind === 'segment') extra += row('Độ dài', fmtCoord(Math.hypot(q2.x - q1.x, q2.y - q1.y)));
   } else return '';
-  const eq = lineEquationParts(a, b, c);
-  return row('Tổng quát', eq.general) + row('Dạng', eq.slope) + extra;
+  const eq = lineEquationParts(L.a, L.b, L.c);
+  return head + row('Tổng quát', eq.general) + row('Dạng', eq.slope) + extra;
 }
 function refreshPopCoords() {
   const box = document.getElementById('popCoords');
@@ -741,7 +749,7 @@ window.addEventListener('keydown', (e) => {
       deleteMultiSelected();
     }
   } else if (e.key === 'Escape') {
-    if (uiState.tool === 'toggle_vis') { setTool('move'); return; }
+    if (uiState.tool === 'toggle_vis' || uiState.tool === 'set_oxy') { setTool('move'); return; }
     uiState.selection = [];
     uiState.multiSelected.clear();
     uiState.marquee.active = false;

@@ -325,6 +325,7 @@ function buildCurrentProjectPayload() {
     },
     comparisons: JSON.parse(JSON.stringify(compareList || [])),
     annotations: JSON.parse(JSON.stringify(canvasAnnotations || { inkStrokes: [], images: [], texts: [] })),
+    oxy: uiState.oxy ? { ...uiState.oxy, show: !!uiState.showAxes } : null,
   };
 }
 
@@ -374,6 +375,9 @@ function hydrateWorkspaceFromProject(proj) {
     if (typeof renderComparePanel === 'function') renderComparePanel();
     canvasAnnotations = (proj.annotations && typeof proj.annotations === 'object') ? { inkStrokes: proj.annotations.inkStrokes || [], images: proj.annotations.images || [], texts: proj.annotations.texts || [] } : { inkStrokes: [], images: [], texts: [] };
     if (typeof renderCanvasOverlayCards === 'function') renderCanvasOverlayCards();
+    uiState.oxy = proj.oxy && proj.oxy.originId ? { originId: proj.oxy.originId, dirId: proj.oxy.dirId, dirKind: proj.oxy.dirKind, unitMode: proj.oxy.unitMode } : null;
+    if (proj.oxy && typeof proj.oxy.show === 'boolean') uiState.showAxes = proj.oxy.show;
+    if (typeof syncOxyButtons === 'function') syncOxyButtons();
     uiState.selection = [];
     if (typeof closeStylePopover === 'function') closeStylePopover();
     syncUI();

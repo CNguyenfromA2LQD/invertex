@@ -45,3 +45,4 @@ và đổi link Privacy Policy thành `https://<tên-project>.vercel.app/privacy
 - **Công cụ mới**: đường tròn Mixtilinear ngoài, điểm Feuerbach, đường tròn Apollonius (xuất TikZ/Asymptote chính xác).
 - Sửa màu chữ/nền khi đổi Sáng/Tối trong Cài đặt.
 - **Giao diện**: nền trắng, một bộ biến (token) cho màu / cỡ chữ (6 bậc `--fs-*`) / bo góc; Sáng–Tối chỉ khác nhau ở khối token đầu `styles.css`. Bảng tuỳ chỉnh đối tượng có thêm **độ dày nét** (cỡ điểm với điểm) và **độ mờ nét**, áp dụng cả khi xuất SVG, TikZ, Asymptote.
+- **Hệ trục toạ độ Oxy**: Cài đặt → *Chọn gốc & Ox*: bấm một điểm làm gốc O, rồi bấm điểm P (Ox hướng theo OP, 1 đơn vị = OP) hoặc một đường (Ox song song với nó); Oy tự sinh. Khi Oxy bật, bấm vào đối tượng để xem toạ độ / phương trình trong hệ này.

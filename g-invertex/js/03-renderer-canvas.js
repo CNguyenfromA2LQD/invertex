@@ -199,6 +199,7 @@ const uiState = {
   pinchState: null,
   showGrid: true,
   showAxes: false,
+  oxy: null, // {originId, dirId, dirKind:'point'|'line', unitMode:'dir'|'world'} — hệ trục do người dùng chọn
   showLabels: true,
   sketchStyle: true,
   draftingAnim: false,
@@ -1073,52 +1074,109 @@ function resolveCanvasColor(hex) {
   return hex;
 }
 
+// ---------- Hệ trục toạ độ Oxy ----------
+// Mặc định: gốc (0,0), Ox nằm ngang, 1 đơn vị = 1 đơn vị thế giới.
+// Tuỳ chọn (uiState.oxy): gốc O tại một điểm, Ox hướng theo một điểm P hoặc một đường; Oy tự sinh vuông góc (ngược chiều kim đồng hồ).
+// unitMode 'dir' (chỉ khi Ox xác định bằng điểm P): OP = 1 đơn vị. unitMode 'world': giữ đơn vị thế giới.
+function getOxyFrame() {
+  const def = { ox: 0, oy: 0, ux: 1, uy: 0, s: 1, custom: false, originLabel: '', dirLabel: '' };
+  const cfg = uiState.oxy;
+  if (!cfg) return def;
+  const O = engine.nodes.get(cfg.originId);
+  const D = engine.nodes.get(cfg.dirId);
+  if (!O || !D || !O.result.defined || !D.result.defined || O.result.value.kind !== 'point') return def;
+  const o = O.result.value, dv = D.result.value;
+  let dx, dy, s = 1;
+  if (cfg.dirKind === 'point' && dv.kind === 'point') {
+    dx = dv.x - o.x; dy = dv.y - o.y;
+    const len = Math.hypot(dx, dy);
+    if (len < 1e-9) return def;
+    if (cfg.unitMode !== 'world') s = len;
+  } else if (dv.kind === 'line') { dx = dv.b; dy = -dv.a; }
+  else if (dv.kind === 'segment') { dx = dv.p2.x - dv.p1.x; dy = dv.p2.y - dv.p1.y; }
+  else if (dv.kind === 'ray') { dx = dv.through.x - dv.origin.x; dy = dv.through.y - dv.origin.y; }
+  else return def;
+  const L = Math.hypot(dx, dy);
+  if (!(L > 1e-12)) return def;
+  return { ox: o.x, oy: o.y, ux: dx / L, uy: dy / L, s, custom: true, originLabel: O.label || 'O', dirLabel: D.label || '' };
+}
+function worldToOxy(f, x, y) {
+  const dx = x - f.ox, dy = y - f.oy;
+  return { x: (dx * f.ux + dy * f.uy) / f.s, y: (-dx * f.uy + dy * f.ux) / f.s };
+}
+
+// Liang–Barsky: đoạn tham số t của đường thẳng o + t·d nằm trong hình chữ nhật [0,w]x[0,h]
+function clipLineToRect(ox, oy, dx, dy, w, h) {
+  let t0 = -1e9, t1 = 1e9;
+  const p = [-dx, dx, -dy, dy], q = [ox, w - ox, oy, h - oy];
+  for (let i = 0; i < 4; i++) {
+    if (Math.abs(p[i]) < 1e-12) { if (q[i] < 0) return null; continue; }
+    const r = q[i] / p[i];
+    if (p[i] < 0) t0 = Math.max(t0, r); else t1 = Math.min(t1, r);
+  }
+  return t0 <= t1 ? [t0, t1] : null;
+}
+function niceTickStep(minUnits) {
+  const base = [1, 2, 5];
+  let e = Math.floor(Math.log10(Math.max(minUnits, 1e-9))) - 1;
+  for (let k = 0; k < 40; k++) {
+    for (const m of base) { const v = m * Math.pow(10, e); if (v >= minUnits) return v; }
+    e++;
+  }
+  return minUnits;
+}
 function drawCoordinateAxes() {
   if (!uiState.showAxes) return;
   const w = camera.width, h = camera.height;
+  const f = getOxyFrame();
   const isDark = document.documentElement.dataset.theme === 'dark';
-  const ox = (0 - camera.cx) * camera.scale + w * 0.5;
-  const oy = h * 0.5 - (0 - camera.cy) * camera.scale;
   const col = isDark ? 'rgba(226, 232, 240, 0.72)' : 'rgba(30, 41, 59, 0.72)';
+  const o = camera.worldToScreen(f.ox, f.oy, { x: 0, y: 0 });
+  const axes = [
+    { name: 'x', d: { x: f.ux, y: -f.uy } },     // hướng Ox trên màn hình (trục y màn hình quay xuống)
+    { name: 'y', d: { x: -f.uy, y: -f.ux } },    // Oy = Ox quay +90° (ngược chiều kim đồng hồ)
+  ];
+  const ppu = f.s * camera.scale;                  // số pixel cho 1 đơn vị Oxy
+  const step = niceTickStep(40 / ppu);
   ctx.save();
-  ctx.strokeStyle = col;
-  ctx.fillStyle = col;
-  ctx.lineWidth = 1.4;
-  // X-axis
-  if (oy >= -20 && oy <= h + 20) {
-    ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w - 6, oy); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(w - 2, oy); ctx.lineTo(w - 10, oy - 4); ctx.lineTo(w - 10, oy + 4); ctx.closePath(); ctx.fill();
-    ctx.font = 'italic 600 13px Georgia, serif';
-    ctx.fillText('x', w - 16, Math.max(16, Math.min(h - 8, oy - 8)));
-  }
-  // Y-axis
-  if (ox >= -20 && ox <= w + 20) {
-    ctx.beginPath(); ctx.moveTo(ox, h); ctx.lineTo(ox, 6); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(ox, 2); ctx.lineTo(ox - 4, 10); ctx.lineTo(ox + 4, 10); ctx.closePath(); ctx.fill();
-    ctx.font = 'italic 600 13px Georgia, serif';
-    ctx.fillText('y', Math.max(8, Math.min(w - 18, ox + 10)), 16);
-  }
-  // Ticks
-  const step = camera.scale > 150 ? 0.5 : (camera.scale < 25 ? 2 : (camera.scale < 10 ? 5 : 1));
-  const tl = camera.screenToWorld(0, 0, { x: 0, y: 0 });
-  const br = camera.screenToWorld(w, h, { x: 0, y: 0 });
-  ctx.font = '500 10.5px -apple-system, sans-serif';
-  if (oy >= -20 && oy <= h + 20) {
-    for (let xv = Math.ceil(tl.x / step) * step; xv <= br.x; xv += step) {
-      if (Math.abs(xv) < 1e-6) continue;
-      const sx = (xv - camera.cx) * camera.scale + w * 0.5;
-      ctx.beginPath(); ctx.moveTo(sx, oy - 3.5); ctx.lineTo(sx, oy + 3.5); ctx.stroke();
-      ctx.fillText(Number(xv.toFixed(1)).toString(), sx - 6, oy + 14);
+  ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.4;
+  for (const ax of axes) {
+    const clip = clipLineToRect(o.x, o.y, ax.d.x, ax.d.y, w, h);
+    if (!clip) continue;
+    const [t0, t1] = clip;
+    ctx.beginPath(); ctx.moveTo(o.x + ax.d.x * t0, o.y + ax.d.y * t0); ctx.lineTo(o.x + ax.d.x * (t1 - 6), o.y + ax.d.y * (t1 - 6)); ctx.stroke();
+    if (t1 > 8) {
+      const ex = o.x + ax.d.x * (t1 - 2), ey = o.y + ax.d.y * (t1 - 2);
+      const nx = -ax.d.y, ny = ax.d.x;
+      ctx.beginPath(); ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - ax.d.x * 9 + nx * 4, ey - ax.d.y * 9 + ny * 4);
+      ctx.lineTo(ex - ax.d.x * 9 - nx * 4, ey - ax.d.y * 9 - ny * 4);
+      ctx.closePath(); ctx.fill();
+      ctx.font = 'italic 600 13px Georgia, serif';
+      const lx = Math.max(8, Math.min(w - 16, ex - ax.d.x * 18 + nx * 12));
+      const ly = Math.max(14, Math.min(h - 6, ey - ax.d.y * 18 + ny * 12));
+      ctx.fillText(ax.name, lx, ly);
+    }
+    // vạch chia & số
+    ctx.font = '500 10.5px -apple-system, sans-serif';
+    const nx = -ax.d.y, ny = ax.d.x;
+    const stepPx = step * ppu;
+    const kMin = Math.ceil(t0 / stepPx), kMax = Math.floor((t1 - 14) / stepPx);
+    if (kMax - kMin > 400) continue;
+    for (let k = kMin; k <= kMax; k++) {
+      if (k === 0) continue;
+      const px = o.x + ax.d.x * k * stepPx, py = o.y + ax.d.y * k * stepPx;
+      ctx.beginPath(); ctx.moveTo(px - nx * 3.5, py - ny * 3.5); ctx.lineTo(px + nx * 3.5, py + ny * 3.5); ctx.stroke();
+      const v = Number((k * step).toPrecision(6));
+      const txt = String(v).replace('-', '−');
+      const tw = ctx.measureText(txt).width;
+      const off = 9 + (tw * 0.5) * Math.abs(nx) + 6 * Math.abs(ny);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(txt, px + nx * off, py + ny * off);
+      ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
     }
   }
-  if (ox >= -20 && ox <= w + 20) {
-    for (let yv = Math.ceil(br.y / step) * step; yv <= tl.y; yv += step) {
-      if (Math.abs(yv) < 1e-6) continue;
-      const sy = h * 0.5 - (yv - camera.cy) * camera.scale;
-      ctx.beginPath(); ctx.moveTo(ox - 3.5, sy); ctx.lineTo(ox + 3.5, sy); ctx.stroke();
-      ctx.fillText(Number(yv.toFixed(1)).toString(), ox + 7, sy + 3.5);
-    }
-  }
+  if (f.custom) { ctx.font = 'italic 600 13px Georgia, serif'; ctx.fillText('O', o.x - 14, o.y + 15); }
   ctx.restore();
 }
 

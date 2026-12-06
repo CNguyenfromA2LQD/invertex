@@ -662,6 +662,7 @@ function openCustomizeToolboxModal() {
 // =========================================================================
 const TOOL_HINTS = {
   move: 'Con trỏ (Kéo): Kéo điểm xanh để dịch chuyển · Kéo vùng trống để di chuyển khung nhìn · Cuộn để Zoom',
+  set_oxy: 'Oxy: Bấm một điểm làm gốc O, rồi bấm điểm P hoặc một đường để chỉ hướng Ox (Oy tự sinh) · Esc để thoát',
   smart_sketch: 'Vẽ tay: Bắt đầu vẽ từ bất kỳ điểm có sẵn nào · Quẹt thẳng = Đoạn · Khoanh vòng qua A, B, C = Đường tròn qua chúng · Gạch zíc-zắc = Xóa',
   point: 'Click để tạo điểm (tự động bắt dính giao điểm & đường cong)',
   segment: 'Chọn 2 điểm để dựng đoạn thẳng',
@@ -865,6 +866,7 @@ function setTool(tool) {
     if (preHide && preHide.length) syncUI();
   }
   document.body.classList.toggle('vis-mode', tool === 'toggle_vis');
+  if (typeof syncOxyButtons === 'function') syncOxyButtons();
   uiState.sketching = false;
   uiState.sketchPts = [];
   uiState.sketchTouchedIds.clear();
@@ -946,6 +948,31 @@ function handleToolClick(sx, sy) {
     } else {
       showToast('Hãy bấm vào đối tượng hoặc chữ tên để ẩn/hiện nhãn');
     }
+    return;
+  }
+
+  // v15.4: chọn gốc O và hướng Ox cho hệ toạ độ Oxy (giải bằng phương pháp toạ độ)
+  if (tool === 'set_oxy') {
+    if (uiState.selection.length === 0) {
+      const hitPt = hitTest(sx, sy, (n) => n.result.defined && n.result.value.kind === 'point');
+      if (!hitPt) { showToast('Bấm vào một điểm để làm gốc toạ độ O'); return; }
+      uiState.selection = [hitPt.id];
+      updateHint(`Gốc O = ${hitPt.label || 'điểm đã chọn'}. Bây giờ bấm một điểm P (Ox hướng theo OP) hoặc một đường thẳng/đoạn/tia (Ox song song với nó)`);
+    } else {
+      const originId = uiState.selection[0];
+      const hitPt = hitTest(sx, sy, (n) => n.id !== originId && n.result.defined && n.result.value.kind === 'point');
+      const hitLn = hitPt ? null : hitTest(sx, sy, (n) => n.result.defined && ['line', 'segment', 'ray'].includes(n.result.value.kind));
+      const dir = hitPt || hitLn;
+      if (!dir) { showToast('Bấm vào một điểm khác O, hoặc một đường thẳng / đoạn / tia để chỉ hướng Ox'); return; }
+      uiState.oxy = { originId, dirId: dir.id, dirKind: hitPt ? 'point' : 'line', unitMode: hitPt ? 'dir' : 'world' };
+      uiState.showAxes = true;
+      const O = engine.nodes.get(originId);
+      showToast(`Oxy: O = ${O.label || 'O'}, Ox ${hitPt ? 'hướng ' + (dir.label || 'P') : 'song song ' + (dir.label || 'đường đã chọn')}${hitPt ? ' · 1 đơn vị = độ dài OP' : ''}`);
+      markProjectDirty('scene');
+      setTool('move');
+      syncOxyButtons();
+    }
+    syncUI(); scheduler.requestRender();
     return;
   }
 
