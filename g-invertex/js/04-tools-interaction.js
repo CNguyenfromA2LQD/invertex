@@ -194,17 +194,17 @@ function openSpiralModal(centerNode) {
     `Phép vị tự quay — Tâm ${centerNode.label}`,
     `<div style="display:flex; flex-direction:column; gap:8px;">
        <div>
-         <label style="font-weight:700; font-size:12px;">Bước 2: Tỉ số vị tự k (vd: 1/2, 2, AB/AC)</label>
+         <label style="font-weight:700; font-size:var(--fs-sm);">Bước 2: Tỉ số vị tự k (vd: 1/2, 2, AB/AC)</label>
          <input type="text" id="spKInput" class="expr-input" value="1/2" style="margin-top:4px;" />
          <div class="chip-row" id="spKChips" style="margin-top:5px;">${kChips.map((c) => `<button type="button" class="chip-btn" data-kchip="${c}">${c}</button>`).join('')}</div>
        </div>
        <div>
-         <label style="font-weight:700; font-size:12px;">Bước 3: Góc quay θ (độ hoặc <code>goc(A,B,C)</code>)</label>
+         <label style="font-weight:700; font-size:var(--fs-sm);">Bước 3: Góc quay θ (độ hoặc <code>goc(A,B,C)</code>)</label>
          <input type="text" id="spAngInput" class="expr-input" value="60" style="margin-top:4px;" />
          <div class="chip-row" id="spAngChips" style="margin-top:5px;">${angChips.map((c) => `<button type="button" class="chip-btn" data-achip="${c}">${c}</button>`).join('')}</div>
        </div>
        <div>
-         <label style="font-weight:700; font-size:12px;">Hướng quay quy ước:</label>
+         <label style="font-weight:700; font-size:var(--fs-sm);">Hướng quay quy ước:</label>
          <div class="dir-toggle" style="margin-top:4px;">
            <button type="button" class="dir-btn active" id="btnDirCCW">↺ Ngược chiều kim đồng hồ (+)</button>
            <button type="button" class="dir-btn" id="btnDirCW">↻ Cùng chiều kim đồng hồ (-)</button>
@@ -560,7 +560,7 @@ function openCustomizeToolboxModal() {
 
   openModal(
     'Tùy chỉnh thanh công cụ tự do',
-    `<p style="font-size:12px;color:var(--muted);margin:0 0 8px;">Bật/tắt tự do mọi nhóm và công cụ, dùng <b>↑ / ↓</b> để đổi thứ tự nhóm, hoặc bấm <b>★</b> để ghim công cụ yêu thích ra thanh bấm 1 chạm.</p>
+    `<p style="font-size:var(--fs-sm);color:var(--muted);margin:0 0 8px;">Bật/tắt tự do mọi nhóm và công cụ, dùng <b>↑ / ↓</b> để đổi thứ tự nhóm, hoặc bấm <b>★</b> để ghim công cụ yêu thích ra thanh bấm 1 chạm.</p>
      <div class="chip-row">
        <button type="button" class="chip-btn" id="profBasic">Hồ sơ: Cơ bản (Gọn)</button>
        <button type="button" class="chip-btn" id="profFull">Hồ sơ: VMO/IMO (Đầy đủ)</button>

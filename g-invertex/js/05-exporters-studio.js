@@ -22,18 +22,18 @@ function buildSvgString(bgColor = '#fbfaf5', customCrop = null) {
     if (v.kind === 'segment') {
       const p1 = camera.worldToScreen(v.p1.x, v.p1.y, { x: 0, y: 0 });
       const p2 = camera.worldToScreen(v.p2.x, v.p2.y, { x: 0, y: 0 });
-      parts.push(`  <line x1="${p1.x.toFixed(2)}" y1="${p1.y.toFixed(2)}" x2="${p2.x.toFixed(2)}" y2="${p2.y.toFixed(2)}" stroke="${n.style.color}" stroke-width="${n.style.width}"${dash}/>`);
+      parts.push(`  <line x1="${p1.x.toFixed(2)}" y1="${p1.y.toFixed(2)}" x2="${p2.x.toFixed(2)}" y2="${p2.y.toFixed(2)}" stroke="${n.style.color}" stroke-width="${n.style.width}" stroke-opacity="${Number.isFinite(n.style.alpha) ? n.style.alpha : 1}"${dash}/>`);
     } else if (v.kind === 'ray') {
       getRayScreenEndpoints(v);
-      parts.push(`  <line x1="${tmpPt1.x.toFixed(2)}" y1="${tmpPt1.y.toFixed(2)}" x2="${tmpPt2.x.toFixed(2)}" y2="${tmpPt2.y.toFixed(2)}" stroke="${n.style.color}" stroke-width="${n.style.width}"${dash}/>`);
+      parts.push(`  <line x1="${tmpPt1.x.toFixed(2)}" y1="${tmpPt1.y.toFixed(2)}" x2="${tmpPt2.x.toFixed(2)}" y2="${tmpPt2.y.toFixed(2)}" stroke="${n.style.color}" stroke-width="${n.style.width}" stroke-opacity="${Number.isFinite(n.style.alpha) ? n.style.alpha : 1}"${dash}/>`);
     } else if (v.kind === 'line') {
       getInfiniteLineScreenEndpoints(v);
-      parts.push(`  <line x1="${tmpPt1.x.toFixed(2)}" y1="${tmpPt1.y.toFixed(2)}" x2="${tmpPt2.x.toFixed(2)}" y2="${tmpPt2.y.toFixed(2)}" stroke="${n.style.color}" stroke-width="${n.style.width}"${dash}/>`);
+      parts.push(`  <line x1="${tmpPt1.x.toFixed(2)}" y1="${tmpPt1.y.toFixed(2)}" x2="${tmpPt2.x.toFixed(2)}" y2="${tmpPt2.y.toFixed(2)}" stroke="${n.style.color}" stroke-width="${n.style.width}" stroke-opacity="${Number.isFinite(n.style.alpha) ? n.style.alpha : 1}"${dash}/>`);
     } else if (v.kind === 'circle') {
       const c = camera.worldToScreen(v.center.x, v.center.y, { x: 0, y: 0 });
       const r = v.radius * camera.scale;
       if (r < 20000) {
-        parts.push(`  <circle cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${r.toFixed(2)}" fill="none" stroke="${n.style.color}" stroke-width="${n.style.width}"${dash}/>`);
+        parts.push(`  <circle cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${r.toFixed(2)}" fill="none" stroke="${n.style.color}" stroke-width="${n.style.width}" stroke-opacity="${Number.isFinite(n.style.alpha) ? n.style.alpha : 1}"${dash}/>`);
       }
     }
   }
@@ -105,7 +105,9 @@ function buildAsymptoteCode() {
     if (!n || !n.style.visible || !n.result.defined || n.result.skipRender) continue;
     const v = n.result.value;
     const dIdx = n.style.dashStyle !== undefined ? n.style.dashStyle : (n.style.dashed ? 2 : 0);
-    const pen = dIdx === 0 ? 'linewidth(0.8)' : dIdx === 3 ? 'dashdotted' : dIdx === 4 ? 'dotted' : 'dashed';
+    const dashPen = dIdx === 0 ? '' : dIdx === 3 ? 'dashdotted' : dIdx === 4 ? 'dotted' : 'dashed';
+    const penA = Number.isFinite(n.style.alpha) ? n.style.alpha : 1;
+    const pen = [dashPen, `linewidth(${((Number(n.style.width) || 1.7) * 0.47).toFixed(2)})`, penA < 1 ? `opacity(${penA.toFixed(2)})` : ''].filter(Boolean).join('+');
     if (v.kind === 'point') {
       lines.push(`pair P_${n.id} = (${v.x.toFixed(4)}, ${v.y.toFixed(4)});`);
       if (n.label && !n.style.hideLabel) lines.push(`dot("$${n.label}$", P_${n.id}, NE);`);
@@ -162,7 +164,8 @@ function buildTikzCode() {
     const dIdx = n.style.dashStyle !== undefined ? n.style.dashStyle : (n.style.dashed ? 2 : 0);
     const dashOpt = dIdx === 0 ? '' : dIdx === 1 ? 'dash pattern=on 6pt off 2.5pt' : dIdx === 2 ? 'dashed' : dIdx === 3 ? 'dash dot' : 'dotted';
     const lw = Number(n.style.width) || Number(n.style.lineWidth) || 0;
-    const lwOpt = lw > 0 ? `line width=${(lw * 0.55).toFixed(2)}pt` : '';
+    const strokeA = Number.isFinite(n.style.alpha) ? n.style.alpha : 1;
+    const lwOpt = [lw > 0 ? `line width=${(lw * 0.55).toFixed(2)}pt` : '', strokeA < 1 ? `draw opacity=${strokeA.toFixed(2)}` : ''].filter(Boolean).join(', ');
 
     if (v.kind === 'polygon' && Array.isArray(v.points) && v.points.length >= 3) {
       const cname = regColor(n.style.color, '2563EB');
@@ -237,7 +240,7 @@ function openRenameModal(node) {
     `Đổi tên đối tượng`,
     `<p>Nhập tên mới (hỗ trợ chỉ số dưới kiểu <code>A_{1}</code>, <code>M_{a}</code>, <code>I_{a}*</code> — để trống nếu muốn ẩn tên):</p>
      <input type="text" id="renameInput" class="expr-input" value="${node.label || ''}" placeholder="Ví dụ: A_{1}, M', I_{a}" />
-     <div class="label-preview" id="renamePreview">${formatLabelHtml(node.label || '') || '<span style="color:var(--muted);font-size:12px;font-style:normal;">(không hiển thị tên)</span>'}</div>`,
+     <div class="label-preview" id="renamePreview">${formatLabelHtml(node.label || '') || '<span style="color:var(--muted);font-size:var(--fs-sm);font-style:normal;">(không hiển thị tên)</span>'}</div>`,
     [
       {
         label: 'Lưu tên',
@@ -260,7 +263,7 @@ function openRenameModal(node) {
   inp.focus(); inp.select();
   inp.addEventListener('input', () => {
     const v = inp.value.trim();
-    prev.innerHTML = v ? formatLabelHtml(v) : '<span style="color:var(--muted);font-size:12px;font-style:normal;">(không hiển thị tên)</span>';
+    prev.innerHTML = v ? formatLabelHtml(v) : '<span style="color:var(--muted);font-size:var(--fs-sm);font-style:normal;">(không hiển thị tên)</span>';
   });
   inp.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') {
@@ -352,11 +355,11 @@ document.getElementById('btnRedo').addEventListener('click', () => {
 
 // --- GeoGebra-Style Quick Style Popover Controller ---
 const DASH_SVG_ICONS = [
-  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="#1c1917" stroke-width="2"/></svg>',
-  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="#1c1917" stroke-width="2" stroke-dasharray="10,4"/></svg>',
-  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="#1c1917" stroke-width="2" stroke-dasharray="6,4"/></svg>',
-  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="#1c1917" stroke-width="2" stroke-dasharray="8,3,2,3"/></svg>',
-  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="#1c1917" stroke-width="2" stroke-dasharray="2,3.5"/></svg>',
+  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="currentColor" stroke-width="2"/></svg>',
+  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="10,4"/></svg>',
+  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="6,4"/></svg>',
+  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="8,3,2,3"/></svg>',
+  '<svg width="34" height="8" viewBox="0 0 34 8"><line x1="1" y1="4" x2="33" y2="4" stroke="currentColor" stroke-width="2" stroke-dasharray="2,3.5"/></svg>',
 ];
 
 function initStylePopoverDOM() {
@@ -378,7 +381,7 @@ function openStylePopover(node, sx, sy) {
   const opVal = document.getElementById('popOpacityVal');
   if (opRow && opSlider && opVal) {
     const isPoly = node.result && node.result.defined && node.result.value.kind === 'polygon';
-    opRow.style.display = isPoly ? 'flex' : 'none';
+    opRow.hidden = !isPoly;
     if (isPoly) {
       const pct = Math.round((Number.isFinite(node.style.opacity) ? node.style.opacity : 0.22) * 100);
       opSlider.value = String(pct);
@@ -389,6 +392,17 @@ function openStylePopover(node, sx, sy) {
   nameInp.value = node.label || '';
 
   const isPoint = node.result.defined && node.result.value.kind === 'point';
+  const wSlider = document.getElementById('popWidthSlider');
+  const aSlider = document.getElementById('popAlphaSlider');
+  document.getElementById('popWidthLabel').textContent = isPoint ? 'Cỡ điểm' : 'Độ dày nét';
+  wSlider.min = isPoint ? '2' : '0.5';
+  wSlider.max = isPoint ? '12' : '8';
+  const curW = isPoint ? (Number.isFinite(node.style.size) ? node.style.size : defaultPointSize(node)) : (Number(node.style.width) || 1.7);
+  wSlider.value = String(curW);
+  document.getElementById('popWidthVal').textContent = String(curW);
+  const curA = Math.round((Number.isFinite(node.style.alpha) ? node.style.alpha : 1) * 100);
+  aSlider.value = String(curA);
+  document.getElementById('popAlphaVal').textContent = curA + '%';
   document.getElementById('popDashes').style.display = isPoint ? 'none' : 'grid';
 
   const curDash = node.style.dashStyle !== undefined ? node.style.dashStyle : (node.style.dashed ? 2 : 0);
@@ -402,7 +416,7 @@ function openStylePopover(node, sx, sy) {
   document.getElementById('popToggleLabel').classList.toggle('active', lblShown);
 
   pop.classList.add('open');
-  const popW = 248, popH = isPoint ? 156 : 194;
+  const popW = 248, popH = isPoint ? 220 : 268;
   const left = Math.max(8, Math.min(camera.width - popW - 8, sx + 14));
   const top = Math.max(48, Math.min(camera.height - popH - 8, sy - 20));
   pop.style.left = left + 'px';
@@ -441,6 +455,28 @@ document.getElementById('popNameInput').addEventListener('change', (e) => {
     showToast(`Tên "${rawVal}" đã tồn tại → tự đổi thành "${uniqueVal}"`);
     syncUI(); scheduler.requestRender();
   }
+});
+function defaultPointSize(node) {
+  return node.type === 'free_point' || node.type === 'point_on_object' ? 5.2 : 3.9;
+}
+document.getElementById('popWidthSlider').addEventListener('input', (e) => {
+  const n = engine.nodes.get(uiState.popoverNodeId);
+  if (!n) return;
+  const v = Number(e.target.value);
+  const isPoint = n.result.defined && n.result.value.kind === 'point';
+  if (isPoint) n.style.size = v; else n.style.width = v;
+  document.getElementById('popWidthVal').textContent = String(v);
+  markProjectDirty('scene');
+  scheduler.requestRender();
+});
+document.getElementById('popAlphaSlider').addEventListener('input', (e) => {
+  const n = engine.nodes.get(uiState.popoverNodeId);
+  if (!n) return;
+  const pct = Math.max(10, Math.min(100, Number(e.target.value) || 100));
+  n.style.alpha = pct / 100;
+  document.getElementById('popAlphaVal').textContent = pct + '%';
+  markProjectDirty('scene');
+  scheduler.requestRender();
 });
 document.getElementById('popOpacitySlider').addEventListener('input', (e) => {
   const n = engine.nodes.get(uiState.popoverNodeId);

@@ -828,6 +828,7 @@ function renderCanvas() {
 
     ctx.save();
     if (isGhostHidden) ctx.globalAlpha = 0.22;
+    else if (Number.isFinite(node.style.alpha)) ctx.globalAlpha = node.style.alpha;
     const shapeCol = resolveCanvasColor(node.style.color);
     ctx.strokeStyle = isSelected ? '#38bdf8' : shapeCol;
     ctx.lineWidth = isHover || isSelected ? node.style.width + 1.3 : node.style.width;
@@ -950,7 +951,8 @@ function renderCanvas() {
       uiState.popoverNodeId === node.id ||
       (uiState.invSession && uiState.invSession.centerId === node.id);
     const isHover = uiState.hoverId === node.id;
-    const r = isFree ? 5.2 : 3.9;
+    const r = Number.isFinite(node.style.size) ? node.style.size : (isFree ? 5.2 : 3.9);
+    const ptAlpha = Number.isFinite(node.style.alpha) ? node.style.alpha : 1;
 
     ctx.save();
     if (isGhostHidden) {
@@ -971,15 +973,18 @@ function renderCanvas() {
       }
     }
 
+    const ptAlphaBase = ctx.globalAlpha;
+    if (!isGhostHidden) ctx.globalAlpha = ptAlphaBase * ptAlpha;
     ctx.beginPath();
     ctx.arc(tmpPt1.x, tmpPt1.y, r, 0, Math.PI * 2);
     const ptCol = resolveCanvasColor(node.style.color);
-    const ptBg = document.documentElement.dataset.theme === 'dark' ? '#0b1120' : '#fbfaf5';
+    const ptBg = document.documentElement.dataset.theme === 'dark' ? '#0b1120' : '#ffffff';
     ctx.fillStyle = isSelected ? '#38bdf8' : (uiState.sketchStyle && !isFree ? ptBg : ptCol);
     ctx.fill();
     ctx.lineWidth = uiState.sketchStyle && !isFree ? 2.0 : 1.7;
     ctx.strokeStyle = uiState.sketchStyle && !isFree ? ptCol : ptBg;
     ctx.stroke();
+    ctx.globalAlpha = ptAlphaBase;
 
     const isTouchDragging = uiState.draggingId === node.id && uiState.lastPointerType === 'touch';
     if (isTouchDragging) {
@@ -1140,10 +1145,12 @@ function drawFilledPolygonsPass() {
     ctx.fillStyle = polyCol;
     ctx.globalAlpha = Math.max(0.04, Math.min(0.9, op));
     ctx.fill();
-    ctx.globalAlpha = isGhostHidden ? 0.32 : (isSel ? 0.95 : 0.72);
+    const polyAlpha = Number.isFinite(node.style.alpha) ? node.style.alpha : 1;
+    ctx.globalAlpha = isGhostHidden ? 0.32 : (isSel ? 0.95 : 0.72) * polyAlpha;
     if (isGhostHidden) ctx.setLineDash([4, 4]);
     ctx.strokeStyle = polyCol;
-    ctx.lineWidth = isSel ? 2.2 : 1.2;
+    const polyW = Math.max(0.5, (Number(node.style.width) || 1.7) - 0.5); // viền đa giác mảnh hơn nét thường 0.5px
+    ctx.lineWidth = isSel ? polyW + 1 : polyW;
     ctx.stroke();
     ctx.restore();
   }

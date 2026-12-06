@@ -259,6 +259,8 @@ class GeometryEngine {
         dashed: Boolean(style.dashed || (style.dashStyle && style.dashStyle > 0)),
         visible: style.visible !== false,
         ...(Number.isFinite(style.opacity) ? { opacity: style.opacity } : {}),
+        ...(Number.isFinite(style.alpha) ? { alpha: style.alpha } : {}),
+        ...(Number.isFinite(style.size) ? { size: style.size } : {}),
         ...(Number.isFinite(style.labelDx) ? { labelDx: style.labelDx } : {}),
         ...(Number.isFinite(style.labelDy) ? { labelDy: style.labelDy } : {}),
         hideLabel: style.hideLabel !== undefined ? Boolean(style.hideLabel) : defaultHideShapeLabel,

@@ -992,7 +992,7 @@ async function renderProjectsGrid() {
       : '<span class="loc-badge local">Trên máy</span>';
     const thumbHtml = p.thumbnail
       ? `<img src="${p.thumbnail}" alt="" />`
-      : '<div class="proj-thumb-empty"><span style="font-size:22px;">△</span><span>Bảng trống / LaTeX</span></div>';
+      : '<div class="proj-thumb-empty"><span style="font-size:var(--fs-2xl);">△</span><span>Bảng trống / LaTeX</span></div>';
     const safeTitle = (p.title || 'Bài toán chưa đặt tên').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
     return `
       <div class="proj-card ${isActive ? 'active-proj' : ''}" data-proj-id="${p.id}">

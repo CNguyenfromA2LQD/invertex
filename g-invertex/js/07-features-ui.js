@@ -247,7 +247,7 @@ function renderComparePanel() {
   const listEl = document.getElementById('compareList');
   if (!listEl) return;
   if (!compareList.length) {
-    listEl.innerHTML = '<div style="font-size:12px; color:var(--muted); text-align:center; padding:10px 4px;">Bấm <strong>+ So sánh 2 cạnh</strong> hoặc <strong>+ So sánh 2 góc</strong> rồi chọn trực tiếp trên hình để kiểm chứng bất biến live.</div>';
+    listEl.innerHTML = '<div style="font-size:var(--fs-sm); color:var(--muted); text-align:center; padding:10px 4px;">Bấm <strong>+ So sánh 2 cạnh</strong> hoặc <strong>+ So sánh 2 góc</strong> rồi chọn trực tiếp trên hình để kiểm chứng bất biến live.</div>';
     return;
   }
   listEl.innerHTML = compareList.map((item) => {
@@ -424,7 +424,7 @@ function openRegularPolygonModal(aId, bId) {
   openModal(
     '⬠ Dựng Đa giác đều',
     `<div style="display:flex; flex-direction:column; gap:10px;">
-      <label style="font-size:13px;">Số cạnh <strong>n</strong> (3 – 24):
+      <label style="font-size:var(--fs-md);">Số cạnh <strong>n</strong> (3 – 24):
         <input type="number" id="regPolyN" class="expr-input" min="3" max="24" value="5" style="margin-top:4px;" />
       </label>
       <div style="display:flex; gap:8px;">
@@ -480,7 +480,7 @@ function openDirectedAngleModal(aId, bId) {
   openModal(
     '∡ Tạo Góc có hướng động',
     `<div style="display:flex; flex-direction:column; gap:10px;">
-      <label style="font-size:13px;">Số đo góc (độ hoặc biểu thức động, vd: <code>60</code>, <code>goc(A,B,C)</code>, <code>goc(A,B,C)/2</code>):
+      <label style="font-size:var(--fs-md);">Số đo góc (độ hoặc biểu thức động, vd: <code>60</code>, <code>goc(A,B,C)</code>, <code>goc(A,B,C)/2</code>):
         <input type="text" id="dirAngleInput" class="expr-input" value="60" style="margin-top:4px;" />
       </label>
       <div style="display:flex; gap:8px;">
@@ -527,7 +527,7 @@ function openCircleRadiusModal(centerId) {
   openModal(
     `⊙ Đường tròn tâm ${cLbl} biết bán kính`,
     `<div style="display:flex; flex-direction:column; gap:10px;">
-      <label style="font-size:13px;">Nhập bán kính (số thực hoặc biểu thức động, vd: <code>3</code>, <code>AB</code>, <code>AB/2</code>):
+      <label style="font-size:var(--fs-md);">Nhập bán kính (số thực hoặc biểu thức động, vd: <code>3</code>, <code>AB</code>, <code>AB/2</code>):
         <input type="text" id="circRadInput" class="expr-input" value="3" style="margin-top:4px;" />
       </label>
       <button type="button" class="btn" id="btnPickSegForRad">📏 Hoặc chọn trực tiếp 1 đoạn thẳng trên hình</button>
@@ -721,7 +721,7 @@ function renderCustomMacrosUI() {
   const grid = document.getElementById('customMacroGrid');
   if (!grid) return;
   if (!customMacros.length) {
-    grid.innerHTML = '<div style="grid-column:1/-1; font-size:11px; color:var(--muted); padding:2px 4px;">Chưa có công cụ tự tạo nào.</div>';
+    grid.innerHTML = '<div style="grid-column:1/-1; font-size:var(--fs-xs); color:var(--muted); padding:2px 4px;">Chưa có công cụ tự tạo nào.</div>';
     return;
   }
   grid.innerHTML = customMacros.map((m) => {
@@ -744,31 +744,31 @@ function openCreateMacroModal() {
   const inputItems = nodes.map((n) => {
     const isFree = n.type === 'free_point' || n.type === 'point_on_object';
     const lbl = `${n.label || n.id} (${n.result.value.kind})`;
-    return `<label style="display:flex; gap:6px; align-items:center; font-size:12.5px; padding:2px 0;"><input type="checkbox" class="mac-in-cb" value="${n.id}" ${isFree ? 'checked' : ''} /> ${lbl}</label>`;
+    return `<label style="display:flex; gap:6px; align-items:center; font-size:var(--fs-sm); padding:2px 0;"><input type="checkbox" class="mac-in-cb" value="${n.id}" ${isFree ? 'checked' : ''} /> ${lbl}</label>`;
   }).join('');
   const outputItems = nodes.filter((n) => n.deps && n.deps.length > 0).map((n) => {
     const lbl = `${n.label || n.id} (${n.type})`;
-    return `<label style="display:flex; gap:6px; align-items:center; font-size:12.5px; padding:2px 0;"><input type="checkbox" class="mac-out-cb" value="${n.id}" /> ${lbl}</label>`;
+    return `<label style="display:flex; gap:6px; align-items:center; font-size:var(--fs-sm); padding:2px 0;"><input type="checkbox" class="mac-out-cb" value="${n.id}" /> ${lbl}</label>`;
   }).join('');
 
   openModal(
     '✨ Tạo Công cụ mới (Macro có Thứ tự Đầu vào)',
     `<div style="display:flex; flex-direction:column; gap:10px;">
-      <label style="font-size:13px;">Tên công cụ mới:
+      <label style="font-size:var(--fs-md);">Tên công cụ mới:
         <input type="text" id="macroNameInput" class="expr-input" placeholder="Ví dụ: Điểm Vanox, Đường tròn phụ..." style="margin-top:4px;" />
       </label>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
         <div style="border:1px solid var(--border); border-radius:8px; padding:8px; max-height:150px; overflow-y:auto;">
-          <strong style="font-size:12px;">1. Chọn Đầu vào (Inputs)</strong>
+          <strong style="font-size:var(--fs-sm);">1. Chọn Đầu vào (Inputs)</strong>
           <div id="macInCheckboxWrap" style="margin-top:6px;">${inputItems}</div>
         </div>
         <div style="border:1px solid var(--border); border-radius:8px; padding:8px; max-height:150px; overflow-y:auto;">
-          <strong style="font-size:12px;">2. Chọn Đầu ra (Outputs)</strong>
-          <div style="margin-top:6px;">${outputItems || '<span style="font-size:11.5px;color:var(--muted);">Chưa có đối tượng dựng phụ thuộc</span>'}</div>
+          <strong style="font-size:var(--fs-sm);">2. Chọn Đầu ra (Outputs)</strong>
+          <div style="margin-top:6px;">${outputItems || '<span style="font-size:var(--fs-xs);color:var(--muted);">Chưa có đối tượng dựng phụ thuộc</span>'}</div>
         </div>
       </div>
       <div style="border:1px solid var(--border); border-radius:8px; padding:8px;">
-        <strong style="font-size:12px;">3. Thứ tự chọn Đầu vào khi dùng công cụ (bấm ↑ / ↓ để đổi thứ tự)</strong>
+        <strong style="font-size:var(--fs-sm);">3. Thứ tự chọn Đầu vào khi dùng công cụ (bấm ↑ / ↓ để đổi thứ tự)</strong>
         <div id="macInputOrderList" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div>
       </div>
     </div>`,
@@ -795,13 +795,13 @@ function openCreateMacroModal() {
     const box = document.getElementById('macInputOrderList');
     if (!box) return;
     if (!orderedInputIds.length) {
-      box.innerHTML = '<span style="font-size:11.5px;color:var(--muted);">Chưa chọn đầu vào nào</span>';
+      box.innerHTML = '<span style="font-size:var(--fs-xs);color:var(--muted);">Chưa chọn đầu vào nào</span>';
       return;
     }
     box.innerHTML = orderedInputIds.map((id, idx) => {
       const n = engine.nodes.get(id);
       const lbl = n ? (n.label || n.id) : id;
-      return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;border:1px solid var(--border);font-size:12px;font-weight:600;">
+      return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;border:1px solid var(--border);font-size:var(--fs-sm);font-weight:600;">
         <span>#${idx + 1} ${lbl}</span>
         <button type="button" class="mini-btn" data-mord-up="${idx}" style="padding:0 4px;" ${idx === 0 ? 'disabled' : ''}>↑</button>
         <button type="button" class="mini-btn" data-mord-dn="${idx}" style="padding:0 4px;" ${idx === orderedInputIds.length - 1 ? 'disabled' : ''}>↓</button>
@@ -1082,7 +1082,7 @@ function openThemeModModal() {
   openModal(
     '🎨 Mod màu hệ thống &amp; Dịu mắt',
     `<div class="theme-preset-grid" id="themePresetGrid">${presetsHtml}</div>
-     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:12.5px;">
+     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:var(--fs-sm);">
        <label style="display:flex; justify-content:space-between; align-items:center;">Nền bảng vẽ <input type="color" id="modCanvasBg" value="${curBg}" /></label>
        <label style="display:flex; justify-content:space-between; align-items:center;">Màu lưới chấm <input type="color" id="modGridCol" value="${curGrid}" /></label>
        <label style="display:flex; justify-content:space-between; align-items:center;">Nền thanh công cụ <input type="color" id="modPanelBg" value="${curPanel}" /></label>
@@ -1216,7 +1216,7 @@ function openRotateShapeModal(srcId, centerId) {
   openModal(
     `⟳ Phép quay tâm ${cLbl}`,
     `<div style="display:flex; flex-direction:column; gap:10px;">
-      <label style="font-size:13px;">Góc quay (số độ hoặc biểu thức động, vd: <code>60</code>, <code>90</code>, <code>goc(A,B,C)</code>):
+      <label style="font-size:var(--fs-md);">Góc quay (số độ hoặc biểu thức động, vd: <code>60</code>, <code>90</code>, <code>goc(A,B,C)</code>):
         <input type="text" id="rotShapeAngInput" class="expr-input" value="60" style="margin-top:4px;" />
       </label>
       <div style="display:flex; gap:8px;">
@@ -2022,7 +2022,7 @@ function openOnboardingTour(stepIdx = 0) {
   const dots = TOUR_STEPS.map((_, i) => `<span class="tour-dot ${i === idx ? 'active' : ''}"></span>`).join('');
   openModal(
     `❓ ${st.title}`,
-    `<div style="font-size:13.5px; line-height:1.65;">${st.body}</div><div class="tour-step-dots">${dots}</div>`,
+    `<div style="font-size:var(--fs-md); line-height:1.65;">${st.body}</div><div class="tour-step-dots">${dots}</div>`,
     [
       ...(idx > 0 ? [{ label: '← Trước', onClick: () => openOnboardingTour(idx - 1) }] : []),
       idx < TOUR_STEPS.length - 1

@@ -44,3 +44,4 @@ và đổi link Privacy Policy thành `https://<tên-project>.vercel.app/privacy
 - **Ẩn/Hiện hình**: chọn đối tượng rồi bấm công cụ → ẩn ngay và ở lại chế độ Ẩn/Hiện (Esc để thoát).
 - **Công cụ mới**: đường tròn Mixtilinear ngoài, điểm Feuerbach, đường tròn Apollonius (xuất TikZ/Asymptote chính xác).
 - Sửa màu chữ/nền khi đổi Sáng/Tối trong Cài đặt.
+- **Giao diện**: nền trắng, một bộ biến (token) cho màu / cỡ chữ (6 bậc `--fs-*`) / bo góc; Sáng–Tối chỉ khác nhau ở khối token đầu `styles.css`. Bảng tuỳ chỉnh đối tượng có thêm **độ dày nét** (cỡ điểm với điểm) và **độ mờ nét**, áp dụng cả khi xuất SVG, TikZ, Asymptote.

@@ -11,7 +11,7 @@
     <button type="button" class="topbar-restore-pill" id="btnShowTopbar" title="Hiện lại thanh công cụ trên (Phím H)">▾ Hiện thanh công cụ G-InverTeX</button>
     <header class="topbar">
       <div class="brand">
-        <button class="btn" id="btnToggleTools" type="button" title="Đóng/mở thanh công cụ (Giao diện mới &amp; cũ)" style="padding:5px 9px;font-size:15px;line-height:1;">☰</button>
+        <button class="btn" id="btnToggleTools" type="button" title="Đóng/mở thanh công cụ (Giao diện mới &amp; cũ)" style="padding:5px 9px;font-size:var(--fs-lg);line-height:1;">☰</button>
         <span style="font-weight:800;letter-spacing:-0.02em;">G-InverTeX</span>
         <span class="brand-badge" id="brandFpsBadge">30fps · VMO/IMO</span>
         <div class="proj-bar">
@@ -344,7 +344,7 @@
               <label for="homothetyK">Tỉ số k:</label>
               <input type="number" id="homothetyK" value="0.5" step="0.25" />
             </div>
-            <div style="font-size:11px; color: var(--muted);">Hỗ trợ k dương/âm (vd: -0.5, 2)</div>
+            <div style="font-size:var(--fs-xs); color: var(--muted);">Hỗ trợ k dương/âm (vd: -0.5, 2)</div>
           </div>
 
           <div class="param-box" id="spiralBox">
@@ -401,9 +401,19 @@
           </div>
           <div class="pop-swatches" id="popSwatches"></div>
           <div class="pop-dashes" id="popDashes"></div>
-          <div id="popOpacityRow" style="display:none; align-items:center; gap:6px; padding:4px 2px; font-size:11.5px;">
-            <label for="popOpacitySlider">Độ mờ:</label>
-            <input type="range" id="popOpacitySlider" min="5" max="85" step="5" value="22" style="flex:1;" />
+          <div class="pop-row" id="popWidthRow">
+            <label for="popWidthSlider" id="popWidthLabel">Độ dày nét</label>
+            <input type="range" id="popWidthSlider" min="0.5" max="8" step="0.5" value="1.7" />
+            <span id="popWidthVal">1.7</span>
+          </div>
+          <div class="pop-row" id="popAlphaRow">
+            <label for="popAlphaSlider">Độ mờ nét</label>
+            <input type="range" id="popAlphaSlider" min="10" max="100" step="5" value="100" />
+            <span id="popAlphaVal">100%</span>
+          </div>
+          <div class="pop-row" id="popOpacityRow" hidden>
+            <label for="popOpacitySlider">Độ mờ nền tô</label>
+            <input type="range" id="popOpacitySlider" min="5" max="85" step="5" value="22" />
             <span id="popOpacityVal">22%</span>
           </div>
           <div class="pop-foot">
@@ -423,7 +433,7 @@
             <button class="mini-btn" id="btnClearCmps" style="margin-left:auto;">Xóa hết</button>
           </div>
           <div class="compare-list" id="compareList">
-            <div style="font-size:12px; color:var(--muted); text-align:center; padding:10px 4px;">
+            <div style="font-size:var(--fs-sm); color:var(--muted); text-align:center; padding:10px 4px;">
               Bấm <strong>+ So sánh 2 cạnh</strong> hoặc <strong>+ So sánh 2 góc</strong> rồi chọn trực tiếp trên hình để kiểm chứng bất biến live.
             </div>
           </div>
@@ -576,7 +586,7 @@
             </div>
           </div>
 
-          <div style="font-size:11.5px; color:var(--muted);">
+          <div style="font-size:var(--fs-xs); color:var(--muted);">
             Gõ công thức giữa <code>$ ... $</code> hoặc <code>$$ ... $$</code>. Lệnh tắt: <code>/tg /dd /ss /vg /ch /kch /mod /lim /tp /sum /prod /can</code> · Bôi đen để bọc <code>\overline</code>, <code>\overrightarrow</code>, <code>\widehat</code>, <code>\sqrt</code>.
           </div>
           <textarea class="latex-textarea" id="latexEditor"></textarea>
@@ -627,7 +637,7 @@
         <div class="proj-grid" id="projectsGrid"></div>
       </div>
       <div class="dgs-modal-footer">
-        <span style="margin-right:auto; font-size:12px; color:var(--muted);" id="projectsFooterHint">Mọi thay đổi tự động lưu tức thì vào thiết bị. Nhấn Ctrl+S để lưu ngay.</span>
+        <span style="margin-right:auto; font-size:var(--fs-sm); color:var(--muted);" id="projectsFooterHint">Mọi thay đổi tự động lưu tức thì vào thiết bị. Nhấn Ctrl+S để lưu ngay.</span>
         <button class="btn" id="btnExportCurrentProject">📤 Tải bài hiện tại (.olympiad.json)</button>
       </div>
     </div>
@@ -646,7 +656,7 @@
         </div>
         <label class="sync-field-label" for="googleClientIdInput">Google OAuth Client ID (Web application)</label>
         <input type="text" id="googleClientIdInput" class="sync-text-input" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
-        <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">
+        <div style="font-size:var(--fs-xs); color:var(--muted); margin-top:6px;">
           Mẹo: Khi đưa lên Vercel, bạn có thể dán cố định mã này vào hằng số <code>DEFAULT_GOOGLE_CLIENT_ID</code> ở đầu phần script để người dùng chỉ cần bấm 1 nút Đăng nhập.
         </div>
       </div>
@@ -664,7 +674,7 @@
         <div class="dgs-modal-title">⚠ Phát hiện bản mới hơn trên Google Drive</div>
       </div>
       <div class="dgs-modal-body">
-        <div style="font-size:13px; color:var(--ink); line-height:1.5;">
+        <div style="font-size:var(--fs-md); color:var(--ink); line-height:1.5;">
           Bài toán <strong id="conflictProjTitle"></strong> có thay đổi trên cả thiết bị này và Google Drive. Bạn muốn giữ phiên bản nào?
         </div>
         <div class="conflict-compare">
@@ -693,7 +703,7 @@
         <button class="btn" id="btnCancelProjAction">✕</button>
       </div>
       <div class="dgs-modal-body">
-        <div id="projActionDesc" style="font-size:13px; color:var(--ink); margin-bottom:10px;"></div>
+        <div id="projActionDesc" style="font-size:var(--fs-md); color:var(--ink); margin-bottom:10px;"></div>
         <input type="text" id="projActionInput" class="sync-text-input" style="display:none; font-family:inherit;" />
       </div>
       <div class="dgs-modal-footer">
@@ -707,7 +717,7 @@
     <div class="mob-menu-label">Tốc độ khung hình (FPS) &amp; Màn hình</div>
     <div class="mob-menu-row">
       <button type="button" class="btn" id="mobFpsDown">− FPS</button>
-      <span id="mobFpsReadout" style="font-size:12.5px; font-weight:700;">30 fps</span>
+      <span id="mobFpsReadout" style="font-size:var(--fs-sm); font-weight:700;">30 fps</span>
       <button type="button" class="btn" id="mobFpsUp">+ FPS</button>
     </div>
     <div class="mob-menu-row">
@@ -738,7 +748,7 @@
 
   <div class="perf-popover" id="perfPopover" role="dialog" aria-label="Thanh trượt FPS và số frame vẽ">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <strong style="font-size:13px;">⚡ Hiệu năng &amp; Khung hình</strong>
+      <strong style="font-size:var(--fs-md);">⚡ Hiệu năng &amp; Khung hình</strong>
       <button type="button" class="mini-btn" id="btnClosePerfPopover">✕</button>
     </div>
     <div class="perf-row">
@@ -762,7 +772,7 @@
         <label for="ghostModeSelect">Đường / điểm dự kiến (Ghost)</label>
       </div>
       <div style="display:flex; gap:6px; align-items:center;">
-      <select id="ghostModeSelect" style="flex:1; padding:4px 8px; border-radius:6px; border:1px solid var(--border); font-size:12px;">
+      <select id="ghostModeSelect" style="flex:1; padding:4px 8px; border-radius:6px; border:1px solid var(--border); font-size:var(--fs-sm);">
         <option value="full" selected>Đầy đủ (Cả đường tròn &amp; Macro)</option>
         <option value="light">Nhẹ (Chỉ đoạn/đường cơ bản)</option>
         <option value="off">Tắt (Tối ưu máy yếu)</option>
