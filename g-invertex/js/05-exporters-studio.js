@@ -416,13 +416,91 @@ function openStylePopover(node, sx, sy) {
   document.getElementById('popToggleLabel').classList.toggle('active', lblShown);
 
   pop.classList.add('open');
-  const popW = 248, popH = isPoint ? 220 : 268;
+  refreshPopCoords();
+  const popW = 248, popH = pop.offsetHeight || (isPoint ? 220 : 268);
   const left = Math.max(8, Math.min(camera.width - popW - 8, sx + 14));
   const top = Math.max(48, Math.min(camera.height - popH - 8, sy - 20));
   pop.style.left = left + 'px';
   pop.style.top = top + 'px';
   scheduler.requestRender();
 }
+
+// ---- Toạ độ & phương trình (chỉ hiện khi bật trục Oxy) ----
+function fmtCoord(v) {
+  if (!Number.isFinite(v)) return '?';
+  let t = (Math.abs(v) < 5e-7 ? 0 : v).toFixed(3).replace(/\.?0+$/, '');
+  return t === '-0' ? '0' : t;
+}
+function signedTerm(v, sym, first) {
+  if (Math.abs(v) < 5e-7) return '';
+  const abs = fmtCoord(Math.abs(v));
+  const coef = abs === '1' && sym ? '' : abs;
+  const body = coef + sym;
+  return first ? (v < 0 ? '−' : '') + body : (v < 0 ? ' − ' : ' + ') + body;
+}
+function lineEquationParts(a, b, c) {
+  // Quy về hệ số nguyên nhỏ nhất nếu có (vd 0.8x+0.6y−2=0 → 4x+3y−10=0), hệ số đầu dương
+  const m0 = Math.max(Math.abs(a), Math.abs(b));
+  if (m0 > 1e-12) {
+    const n = [a / m0, b / m0, c / m0];
+    for (let k = 1; k <= 120; k++) {
+      if (n.every((v) => Math.abs(v * k - Math.round(v * k)) < 1e-6)) { [a, b, c] = n.map((v) => Math.round(v * k)); break; }
+    }
+  }
+  if (a < -1e-12 || (Math.abs(a) <= 1e-12 && b < 0)) { a = -a; b = -b; c = -c; }
+  let terms = '', first = true;
+  for (const [v, s] of [[a, 'x'], [b, 'y']]) {
+    const t = signedTerm(v, s, first);
+    if (t) { terms += t; first = false; }
+  }
+  const cT = signedTerm(c, '', first);
+  const general = (terms + cT || '0') + ' = 0';
+  let slope = '';
+  if (Math.abs(b) > 1e-9) {
+    const m = -a / b, q = -c / b;
+    const mT = Math.abs(m) < 5e-7 ? '' : (fmtCoord(m) === '1' ? 'x' : fmtCoord(m) === '-1' ? '−x' : fmtCoord(m).replace('-', '−') + 'x');
+    const qT = Math.abs(q) < 5e-7 ? '' : (mT ? (q < 0 ? ' − ' : ' + ') + fmtCoord(Math.abs(q)) : fmtCoord(q).replace('-', '−'));
+    slope = 'y = ' + ((mT + qT) || '0');
+  } else slope = 'x = ' + fmtCoord(-c / a).replace('-', '−');
+  return { general: general.replace(/-/g, '−'), slope };
+}
+function describeNodeCoords(node) {
+  if (!node || !node.result || !node.result.defined) return '';
+  const v = node.result.value;
+  const row = (k, t) => `<div><span class="pc-k">${k}</span> <code>${t}</code></div>`;
+  if (v.kind === 'point') return row('Toạ độ', `(${fmtCoord(v.x)}; ${fmtCoord(v.y)})`.replace(/-/g, '−'));
+  if (v.kind === 'circle') {
+    const h = v.center.x, k = v.center.y, r = v.radius;
+    const sq = (c, s) => (Math.abs(c) < 5e-7 ? `${s}²` : `(${s}${c > 0 ? ' − ' : ' + '}${fmtCoord(Math.abs(c))})²`);
+    const D = -2 * h, E = -2 * k, F = h * h + k * k - r * r;
+    const lin = signedTerm(D, 'x', false) + signedTerm(E, 'y', false) + signedTerm(F, '', false);
+    return row('Tâm', `(${fmtCoord(h)}; ${fmtCoord(k)})`.replace(/-/g, '−')) + row('Bán kính', fmtCoord(r))
+      + row('Phương trình', `${sq(h, 'x')} + ${sq(k, 'y')} = ${fmtCoord(r * r)}`)
+      + row('Khai triển', `x² + y²${lin.replace(/-/g, '−')} = 0`);
+  }
+  let a, b, c, extra = '';
+  if (v.kind === 'line') { a = v.a; b = v.b; c = v.c; }
+  else if (v.kind === 'segment' || v.kind === 'ray') {
+    const p1 = v.kind === 'segment' ? v.p1 : v.origin, p2 = v.kind === 'segment' ? v.p2 : v.through;
+    const L = lineFromTwoPoints(p1, p2);
+    if (!L.defined) return '';
+    ({ a, b, c } = L.value);
+    extra = row(v.kind === 'segment' ? 'Đầu mút' : 'Gốc tia', `(${fmtCoord(p1.x)}; ${fmtCoord(p1.y)})${v.kind === 'segment' ? ` — (${fmtCoord(p2.x)}; ${fmtCoord(p2.y)})` : ''}`.replace(/-/g, '−'));
+    if (v.kind === 'segment') extra += row('Độ dài', fmtCoord(Math.hypot(p2.x - p1.x, p2.y - p1.y)));
+  } else return '';
+  const eq = lineEquationParts(a, b, c);
+  return row('Tổng quát', eq.general) + row('Dạng', eq.slope) + extra;
+}
+function refreshPopCoords() {
+  const box = document.getElementById('popCoords');
+  if (!box) return;
+  const node = uiState.popoverNodeId ? engine.nodes.get(uiState.popoverNodeId) : null;
+  const html = node && uiState.showAxes ? describeNodeCoords(node) : '';
+  if (!html) { if (!box.hidden) { box.hidden = true; box.innerHTML = ''; } return; }
+  if (box.innerHTML !== html) box.innerHTML = html;
+  box.hidden = false;
+}
+setInterval(() => { if (uiState.popoverNodeId) refreshPopCoords(); }, 200);
 
 function closeStylePopover() {
   if (!uiState.popoverNodeId) return;

@@ -244,10 +244,11 @@ function ensureShortcutChip() {
   return chip;
 }
 
+let ctrlHeld = false;
 function refreshShortcutChip() {
   const chip = ensureShortcutChip();
   const nodes = getShortcutSelectedNodes();
-  if (!nodes.length || (uiState.selection.length && !uiState.multiSelected.size && uiState.tool !== 'move')) {
+  if (!ctrlHeld || !nodes.length || (uiState.selection.length && !uiState.multiSelected.size && uiState.tool !== 'move')) {
     chip.classList.remove('show');
     return;
   }
@@ -267,9 +268,16 @@ function refreshShortcutChip() {
   chip.classList.add('show');
 }
 
-window.addEventListener('pointerup', () => setTimeout(refreshShortcutChip, 0));
-window.addEventListener('keyup', (e) => { if (e.key === 'Control' || e.key === 'Meta') refreshShortcutChip(); });
-window.addEventListener('keydown', (e) => { if (e.key === 'Escape') setTimeout(refreshShortcutChip, 0); });
+// Chip chỉ hiện khi đang giữ Ctrl/Cmd và có đối tượng được chọn; thả phím hoặc bỏ chọn là ẩn ngay.
+function trackCtrl(e) {
+  const held = !!(e.ctrlKey || e.metaKey);
+  if (held !== ctrlHeld) { ctrlHeld = held; refreshShortcutChip(); }
+}
+window.addEventListener('keydown', (e) => { trackCtrl(e); if (e.key === 'Escape') setTimeout(refreshShortcutChip, 0); });
+window.addEventListener('keyup', trackCtrl);
+window.addEventListener('pointerdown', trackCtrl, true);
+window.addEventListener('pointerup', (e) => { trackCtrl(e); setTimeout(refreshShortcutChip, 0); });
+window.addEventListener('blur', () => { ctrlHeld = false; refreshShortcutChip(); });
 
 // ---------------- Giao diện Cài đặt → Phím tắt ----------------
 function renderShortcutRows() {

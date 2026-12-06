@@ -3228,10 +3228,11 @@ kbd {
   border-radius: 5px; background: var(--paper); color: var(--ink); font: 600 var(--fs-xs) var(--mono);
 }
 .shortcut-chip {
-  position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 1300; max-width: calc(100% - 20px);
-  background: var(--panel); color: var(--ink); border: 1px solid var(--accent); border-radius: 10px;
-  padding: 5px 10px; font-size: var(--fs-sm); box-shadow: var(--shadow); pointer-events: none;
+  position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 1300; max-width: calc(100% - 20px);
+  display: none; background: var(--panel); color: var(--ink); border: 1px solid var(--border-strong); border-radius: var(--r-md);
+  padding: 6px 10px; font-size: var(--fs-sm); box-shadow: var(--shadow); pointer-events: none;
 }
+.shortcut-chip.show { display: block; }
 .shortcut-chip .sc-head { font-weight: 700; margin-bottom: 2px; }
 .shortcut-chip .sc-items { display: flex; flex-wrap: wrap; gap: 4px 10px; color: var(--muted); }
 .sc-intro { margin: 0 0 8px; font-size: var(--fs-sm); color: var(--muted); }
@@ -3267,3 +3268,9 @@ kbd {
 .pop-row label { flex: 0 0 82px; color: var(--muted); }
 .pop-row input[type="range"] { flex: 1; min-width: 0; }
 .pop-row span { flex: 0 0 34px; text-align: right; font-family: var(--mono); font-size: var(--fs-xs); color: var(--muted); }
+
+/* Toạ độ / phương trình trong bảng tuỳ chỉnh (chỉ khi bật Oxy) */
+.pop-coords { margin: var(--sp-1) 0; padding: 6px var(--sp-2); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font-size: var(--fs-sm); line-height: 1.6; }
+.pop-coords[hidden] { display: none; }
+.pop-coords .pc-k { color: var(--muted); margin-right: var(--sp-1); }
+.pop-coords code { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink); word-break: break-word; }
