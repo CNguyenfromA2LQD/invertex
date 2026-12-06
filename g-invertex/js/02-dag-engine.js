@@ -184,11 +184,11 @@ class GeometryEngine {
       'free_point', 'point_on_object', 'midpoint', 'foot_perp', 'orthocenter', 'centroid',
       'circumcenter', 'incenter', 'excenter', 'lemoine', 'euler_center',
       'intersection', 'isogonal_conj', 'isotomic_conj', 'harmonic_conj',
-      'pole', 'radical_center', 'homothety_centers', 'miquel_spiral_center', 'find_center', 'reg_poly_vertex', 'rotate_point_expr', 'bound_point',
+      'pole', 'feuerbach', 'radical_center', 'homothety_centers', 'miquel_spiral_center', 'find_center', 'reg_poly_vertex', 'rotate_point_expr', 'bound_point',
     ]);
     const circleTypes = new Set([
       'circle_cp', 'circle_diam', 'circle_2pt', 'circumcircle',
-      'incircle', 'excircle', 'euler_circle', 'mixtilinear_in', 'circle_radius_expr',
+      'incircle', 'excircle', 'euler_circle', 'mixtilinear_in', 'mixtilinear_ex', 'apollonius', 'circle_radius_expr',
     ]);
     const cat = pointTypes.has(type) ? 'point' : circleTypes.has(type) ? 'circle' : 'line';
 
@@ -223,6 +223,9 @@ class GeometryEngine {
       excircle: '#c2410c',
       excenter: '#c2410c',
       mixtilinear_in: '#0284c7',
+      mixtilinear_ex: '#c2410c',
+      feuerbach: '#be185d',
+      apollonius: '#7e22ce',
       euler_circle: '#15803d',
       euler_center: '#15803d',
       orthocenter: '#b91c1c',
@@ -259,7 +262,7 @@ class GeometryEngine {
         ...(Number.isFinite(style.labelDx) ? { labelDx: style.labelDx } : {}),
         ...(Number.isFinite(style.labelDy) ? { labelDy: style.labelDy } : {}),
         hideLabel: style.hideLabel !== undefined ? Boolean(style.hideLabel) : defaultHideShapeLabel,
-        width: style.width || (type.includes('inversion') || type === 'homothety' || type === 'euler_circle' || type === 'mixtilinear_in' ? 2.0 : 1.7),
+        width: style.width || (type.includes('inversion') || type === 'homothety' || type === 'euler_circle' || type === 'mixtilinear_in' || type === 'mixtilinear_ex' || type === 'apollonius' ? 2.0 : 1.7),
       },
       children: new Set(),
       result: undef('uninitialized'),
@@ -424,6 +427,21 @@ class GeometryEngine {
       case 'mixtilinear_in': {
         const A = getVal(0), B = getVal(1), C = getVal(2);
         if (A && B && C) res = mixtilinearIncircleOf(A, B, C);
+        break;
+      }
+      case 'mixtilinear_ex': {
+        const A = getVal(0), B = getVal(1), C = getVal(2);
+        if (A && B && C && A.kind === 'point' && B.kind === 'point' && C.kind === 'point') res = mixtilinearExcircleOf(A, B, C);
+        break;
+      }
+      case 'feuerbach': {
+        const A = getVal(0), B = getVal(1), C = getVal(2);
+        if (A && B && C && A.kind === 'point' && B.kind === 'point' && C.kind === 'point') res = feuerbachPointOf(A, B, C);
+        break;
+      }
+      case 'apollonius': {
+        const A = getVal(0), B = getVal(1), C = getVal(2);
+        if (A && B && C && A.kind === 'point' && B.kind === 'point' && C.kind === 'point') res = apolloniusCircleOf(A, B, C);
         break;
       }
       case 'euler_circle': {

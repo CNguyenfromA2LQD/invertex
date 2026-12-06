@@ -1167,6 +1167,9 @@ const TOOL_SVG_ICONS = {
   excircle: '<svg viewBox="0 0 24 24"><path d="M3 19L12 5l9 14"/><circle cx="12" cy="16" r="4" stroke-dasharray="2 2"/></svg>',
   euler_circle: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 2"/><circle cx="12" cy="4" r="1.5" fill="currentColor"/><circle cx="19" cy="16" r="1.5" fill="currentColor"/><circle cx="5" cy="16" r="1.5" fill="currentColor"/></svg>',
   mixtilinear_in: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3L4 17M12 3l8 14"/><circle cx="12" cy="13" r="4"/></svg>',
+  mixtilinear_ex: '<svg viewBox="0 0 24 24"><circle cx="9" cy="14" r="5" stroke-dasharray="3 2"/><path d="M3 4l18 10M3 4l10 17"/><circle cx="16" cy="16" r="5"/></svg>',
+  feuerbach: '<svg viewBox="0 0 24 24"><circle cx="9" cy="12" r="5"/><circle cx="14" cy="12" r="8" stroke-dasharray="3 2"/><circle cx="17.2" cy="12" r="2" fill="currentColor"/></svg>',
+  apollonius: '<svg viewBox="0 0 24 24"><circle cx="14" cy="13" r="7"/><path d="M3 20h18"/><circle cx="12" cy="4" r="1.8" fill="currentColor"/><path d="M12 4L8 20M12 4l9 16" stroke-dasharray="2 2"/></svg>',
   inversion: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>',
   sym_inversion: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M4 20L20 4" stroke-dasharray="3 2"/></svg>',
   homothety: '<svg viewBox="0 0 24 24"><path d="M4 20L20 4m-6 0h6v6M4 20l5-10 5 5z"/></svg>',
@@ -1325,8 +1328,9 @@ document.getElementById('ghostModeSelect').addEventListener('change', (e) => {
 
 // === v13 Phase 4: Free Ink, Paste/Drop Images, Canvas Text/LaTeX & Studio Upgrades ===
 let canvasAnnotations = { inkStrokes: [], images: [], texts: [] };
-const inkState = { color: '#ef4444', size: 3, highlighter: false };
+const inkState = { color: '#ef4444', size: 3, highlighter: false, eraser: false, eraserSize: 14, cursor: null, erasing: null };
 let activeInkStroke = null;
+let gspEditorState = null; // v15.4: khung soạn LaTeX nổi (khai báo sớm tránh TDZ)
 
 function drawFreeInkPass() {
   const strokes = canvasAnnotations.inkStrokes;
@@ -1361,6 +1365,58 @@ function drawFreeInkPass() {
   }
 }
 
+// === v15.4 · 3.2 Tẩy nét (stroke eraser) cho bút nháp ===
+function eraserHitsStroke(st, wx, wy, radiusPx) {
+  const pts = st.pts;
+  if (!pts || !pts.length) return false;
+  const reach = radiusPx + (st.width || 3) * 0.5;
+  const sc = camera.scale;
+  const P = pts.map((q) => camera.worldToScreen(q.x, q.y, { x: 0, y: 0 }));
+  const S = camera.worldToScreen(wx, wy, { x: 0, y: 0 });
+  if (P.length === 1) return Math.hypot(S.x - P[0].x, S.y - P[0].y) <= reach;
+  for (let j = 0; j < P.length - 1; j++) {
+    const vx = P[j + 1].x - P[j].x, vy = P[j + 1].y - P[j].y;
+    const l2 = vx * vx + vy * vy;
+    const t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((S.x - P[j].x) * vx + (S.y - P[j].y) * vy) / l2));
+    if (Math.hypot(S.x - (P[j].x + vx * t), S.y - (P[j].y + vy * t)) <= reach) return true;
+  }
+  void sc;
+  return false;
+}
+function eraseInkAt(sx, sy) {
+  const w = camera.screenToWorld(sx, sy, { x: 0, y: 0 });
+  const before = canvasAnnotations.inkStrokes.length;
+  canvasAnnotations.inkStrokes = canvasAnnotations.inkStrokes.filter((st) => !eraserHitsStroke(st, w.x, w.y, inkState.eraserSize));
+  return before - canvasAnnotations.inkStrokes.length;
+}
+function drawEraserCursor() {
+  if (!(uiState.tool === 'free_ink' && inkState.eraser && inkState.cursor)) return;
+  const c = inkState.cursor;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, inkState.eraserSize, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(148,163,184,0.18)';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = document.documentElement.dataset.theme === 'dark' ? '#e2e8f0' : '#334155';
+  ctx.setLineDash([4, 3]);
+  ctx.stroke();
+  ctx.restore();
+}
+function updateInkBarMode() {
+  const bar = document.getElementById('inkBar');
+  if (!bar) return;
+  bar.classList.toggle('eraser-on', !!inkState.eraser);
+  document.getElementById('btnInkEraser')?.classList.toggle('active', !!inkState.eraser);
+  const sl = document.getElementById('inkSizeSlider');
+  if (sl) {
+    sl.min = inkState.eraser ? 4 : 1; sl.max = inkState.eraser ? 60 : 16;
+    sl.value = inkState.eraser ? inkState.eraserSize : inkState.size;
+    sl.title = inkState.eraser ? 'Kích cỡ vòng tròn tẩy' : 'Độ dày nét nháp';
+  }
+  scheduler.requestRender();
+}
+
 function renderCanvasOverlayCards() {
   const layer = document.getElementById('canvasOverlayLayer');
   if (!layer) return;
@@ -1369,14 +1425,15 @@ function renderCanvasOverlayCards() {
   // 1. Pasted / Dropped Problem Images
   for (const imgItem of (canvasAnnotations.images || [])) {
     const card = document.createElement('div');
-    card.className = 'canvas-card';
+    card.className = 'canvas-card is-img';
+    card.dataset.imgId = imgItem.id;
     card.style.left = `${imgItem.x}px`;
     card.style.top = `${imgItem.y}px`;
     card.style.width = `${imgItem.w || 260}px`;
     card.style.opacity = String(Number.isFinite(imgItem.opacity) ? imgItem.opacity : 1);
     card.innerHTML = `
       <div class="canvas-card-bar" data-drag-card="img:${imgItem.id}">
-        <span>🖼 Ảnh đề bài</span>
+        <span>🖼 Ảnh đề bài · ${Math.round(imgItem.w || 260)}px</span>
         <span style="display:flex; gap:3px;">
           <button type="button" class="mini-btn" data-img-sz="minus:${imgItem.id}" title="Thu nhỏ">−</button>
           <button type="button" class="mini-btn" data-img-sz="plus:${imgItem.id}" title="Phóng to">+</button>
@@ -1384,14 +1441,18 @@ function renderCanvasOverlayCards() {
           <button type="button" class="mini-btn" data-del-card="img:${imgItem.id}" style="color:#b91c1c;" title="Xóa ảnh">✕</button>
         </span>
       </div>
-      <div class="canvas-img-body"><img src="${imgItem.src}" alt="Ảnh đề bài" /></div>`;
+      <div class="canvas-img-body"><img src="${imgItem.src}" alt="Ảnh đề bài" draggable="false" />
+        ${['nw', 'ne', 'sw', 'se'].map((c) => `<span class="img-rs-handle rs-${c}" data-img-rs="${c}:${imgItem.id}" title="Kéo để đổi cỡ (giữ nguyên tỉ lệ)"></span>`).join('')}
+      </div>`;
     layer.appendChild(card);
   }
 
   // 2. Canvas Text / LaTeX Boxes
   for (const tItem of (canvasAnnotations.texts || [])) {
     const card = document.createElement('div');
-    card.className = 'canvas-card';
+    const editing = gspEditorState && gspEditorState.item && gspEditorState.item.id === tItem.id;
+    card.className = 'canvas-card' + (tItem.mode === 'latex' ? ' is-latex' : ' is-plain') + (editing ? ' editing' : '');
+    card.dataset.txtId = tItem.id;
     card.style.left = `${tItem.x}px`;
     card.style.top = `${tItem.y}px`;
     const bodyHtml = tItem.mode === 'latex'
@@ -1403,13 +1464,14 @@ function renderCanvasOverlayCards() {
         <span style="display:flex; gap:3px;">
           <button type="button" class="mini-btn" data-txt-sc="minus:${tItem.id}" title="Thu nhỏ chữ">−</button>
           <button type="button" class="mini-btn" data-txt-sc="plus:${tItem.id}" title="Phóng to chữ (tới 800%)">+</button>
-          <button type="button" class="mini-btn" data-edit-txt="${tItem.id}" title="Sửa nội dung">✎</button>
+          <button type="button" class="mini-btn" data-edit-txt="${tItem.id}" title="Sửa nội dung (hoặc bấm đúp vào công thức)">✎</button>
           <button type="button" class="mini-btn" data-del-card="txt:${tItem.id}" style="color:#b91c1c;" title="Xóa">✕</button>
         </span>
       </div>
-      <div class="canvas-card-body" style="font-size:${(13.5 * (tItem.scale || 1)).toFixed(1)}px;">${bodyHtml}</div>`;
+      <div class="canvas-card-body" style="font-size:${(13.5 * (tItem.scale || 1)).toFixed(1)}px;">${bodyHtml || '<span class="gsp-placeholder">…</span>'}</div>`;
     layer.appendChild(card);
   }
+  if (gspEditorState) positionGspEditor();
 }
 
 function addImageFromFile(file, dropX = 40, dropY = 60) {
@@ -1418,21 +1480,22 @@ function addImageFromFile(file, dropX = 40, dropY = 60) {
   reader.onload = () => {
     const img = new Image();
     img.onload = () => {
-      const maxDim = 960;
+      const maxDim = 2560;
       const sc = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(img.width * sc));
       c.height = Math.max(1, Math.round(img.height * sc));
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       let dataUrl = '';
-      try { dataUrl = c.toDataURL('image/webp', 0.8); } catch (_) {}
-      if (!dataUrl || !dataUrl.startsWith('data:image/webp')) dataUrl = c.toDataURL('image/jpeg', 0.82);
+      try { dataUrl = c.toDataURL('image/webp', 0.9); } catch (_) {}
+      if (!dataUrl || !dataUrl.startsWith('data:image/webp')) dataUrl = c.toDataURL('image/jpeg', 0.9);
       canvasAnnotations.images.push({
         id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         src: dataUrl,
         x: Math.max(12, Math.min(camera.width - 200, Math.round(dropX))),
         y: Math.max(12, Math.min(camera.height - 140, Math.round(dropY))),
-        w: Math.min(340, Math.max(180, c.width)),
+        w: Math.round(Math.min(Math.max(180, c.width), Math.max(260, camera.width * 0.6))),
+        ar: c.width / c.height,
         opacity: 0.96,
       });
       renderCanvasOverlayCards();
@@ -1444,50 +1507,113 @@ function addImageFromFile(file, dropX = 40, dropY = 60) {
   reader.readAsDataURL(file);
 }
 
-function openAddCanvasTextModal(x, y, existingItem = null) {
-  let mode = existingItem ? existingItem.mode : 'latex';
-  openModal(
-    existingItem ? '✎ Sửa Văn bản / LaTeX trên hình' : '𝐓 Thêm Văn bản / LaTeX vào hình',
-    `<div style="display:flex; flex-direction:column; gap:8px;">
-      <div style="display:flex; gap:6px;">
-        <button type="button" class="btn ${mode === 'latex' ? 'primary' : ''}" id="ctModeLatex" style="flex:1;">∑ Công thức LaTeX</button>
-        <button type="button" class="btn ${mode === 'plain' ? 'primary' : ''}" id="ctModePlain" style="flex:1;">𝐓 Văn bản thường</button>
-      </div>
-      <textarea id="ctTextInput" rows="4" style="width:100%; padding:8px; border-radius:8px; border:1px solid var(--border); font-family:inherit; font-size:13px;" placeholder="Gõ đề bài hoặc lời giải (hỗ trợ /tg, /dd, /ss, AB/AC, >=, <=)...">${existingItem ? existingItem.text.replace(/</g, '&lt;') : ''}</textarea>
-    </div>`,
-    [
-      {
-        label: existingItem ? 'Cập nhật' : 'Đặt lên hình',
-        primary: true,
-        onClick: () => {
-          const txt = document.getElementById('ctTextInput').value.trim();
-          if (!txt) { closeModal(); return; }
-          if (existingItem) {
-            existingItem.text = txt;
-            existingItem.mode = mode;
-          } else {
-            canvasAnnotations.texts.push({
-              id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-              x: Math.max(12, Math.round(x)),
-              y: Math.max(12, Math.round(y)),
-              mode,
-              text: txt,
-            });
-          }
-          renderCanvasOverlayCards();
-          markProjectDirty('scene');
-          closeModal();
-          setTool('move');
-        },
-      },
-      { label: 'Hủy', onClick: closeModal },
-    ]
-  );
-  const bL = document.getElementById('ctModeLatex'), bP = document.getElementById('ctModePlain');
-  bL.addEventListener('click', () => { mode = 'latex'; bL.classList.add('primary'); bP.classList.remove('primary'); });
-  bP.addEventListener('click', () => { mode = 'plain'; bP.classList.add('primary'); bL.classList.remove('primary'); });
-  setTimeout(() => document.getElementById('ctTextInput')?.focus(), 20);
+// === v15.4 · 3.3 LaTeX nổi kiểu GSP: khung nhỏ bán trong suốt, xem trước trực tiếp trên hình, không dùng modal ===
+function closeGspEditor(mode) {
+  const st = gspEditorState;
+  if (!st) return;
+  gspEditorState = null;
+  st.el.remove();
+  const arr = canvasAnnotations.texts;
+  if (mode === 'cancel') {
+    if (st.isNew) canvasAnnotations.texts = arr.filter((t) => t.id !== st.item.id);
+    else Object.assign(st.item, st.orig);
+  } else if (!String(st.item.text || '').trim()) {
+    canvasAnnotations.texts = arr.filter((t) => t.id !== st.item.id); // rỗng → xóa
+  } else if (mode === 'commit') {
+    markProjectDirty('scene');
+  }
+  renderCanvasOverlayCards();
+  if (typeof setTool === 'function' && uiState.tool === 'canvas_text') setTool('move');
 }
+
+function positionGspEditor() {
+  const st = gspEditorState;
+  if (!st) return;
+  const stage = st.el.parentElement;
+  const card = document.querySelector(`#canvasOverlayLayer [data-txt-id="${st.item.id}"]`);
+  const W = st.el.offsetWidth || 300, H = st.el.offsetHeight || 150;
+  const sw = stage.clientWidth, sh = stage.clientHeight;
+  let x, y;
+  if (st.pos) { x = st.pos.x; y = st.pos.y; }
+  else {
+    x = st.item.x;
+    y = card ? st.item.y + card.offsetHeight + 8 : st.item.y + 40;
+    if (y + H > sh - 4) y = Math.max(4, st.item.y - H - 8);
+  }
+  st.el.style.left = Math.max(4, Math.min(sw - W - 4, x)) + 'px';
+  st.el.style.top = Math.max(4, Math.min(sh - H - 4, y)) + 'px';
+}
+
+function openAddCanvasTextModal(x, y, existingItem = null) {
+  if (gspEditorState) closeGspEditor('commit');
+  let item = existingItem, isNew = false;
+  if (!item) {
+    isNew = true;
+    item = { id: 'txt_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5), x: Math.max(12, Math.round(x)), y: Math.max(12, Math.round(y)), mode: 'latex', text: '' };
+    canvasAnnotations.texts.push(item);
+  }
+  const stage = document.getElementById('canvasOverlayLayer').parentElement;
+  const el = document.createElement('div');
+  el.className = 'gsp-editor';
+  el.innerHTML = `
+    <div class="gsp-bar" data-gsp-drag>
+      <span class="gsp-title">${isNew ? 'Văn bản / LaTeX' : 'Sửa nội dung'}</span>
+      <span class="gsp-bar-btns">
+        <button type="button" class="mini-btn gsp-mode" data-gsp-mode="latex" title="Công thức LaTeX">∑</button>
+        <button type="button" class="mini-btn gsp-mode" data-gsp-mode="plain" title="Văn bản thường">T</button>
+        <button type="button" class="mini-btn" data-gsp-ok title="Xong (Ctrl+Enter)">✓</button>
+        <button type="button" class="mini-btn" data-gsp-cancel title="Hủy (Esc)">✕</button>
+      </span>
+    </div>
+    <textarea class="gsp-input" rows="3" spellcheck="false" placeholder="Gõ đề bài / lời giải… (/tg, /dd, /ss, >=, <=, $x^2$)"></textarea>
+    <div class="gsp-foot">Xem trước ngay trên hình · Ctrl+Enter: xong · Esc: hủy · kéo thanh trên để dời</div>`;
+  stage.appendChild(el);
+  const ta = el.querySelector('textarea');
+  ta.value = item.text || '';
+  gspEditorState = { item, isNew, orig: { text: item.text, mode: item.mode, x: item.x, y: item.y, scale: item.scale }, el, pos: null };
+  const syncModeBtns = () => el.querySelectorAll('[data-gsp-mode]').forEach((b) => b.classList.toggle('primary', b.dataset.gspMode === item.mode));
+  syncModeBtns();
+  const live = () => { item.text = ta.value; renderCanvasOverlayCards(); };
+  ta.addEventListener('input', () => { applyLiveNaturalTyping(ta); live(); });
+  ta.addEventListener('keydown', (ev) => {
+    ev.stopPropagation(); // không để Ctrl+Z / Delete / phím tắt khác lọt ra canvas
+    if (ev.key === 'Escape') { ev.preventDefault(); closeGspEditor('cancel'); }
+    else if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); closeGspEditor('commit'); }
+  });
+  el.addEventListener('pointerdown', (ev) => {
+    ev.stopPropagation();
+    const m = ev.target.closest('[data-gsp-mode]');
+    if (m) { item.mode = m.dataset.gspMode; syncModeBtns(); live(); return; }
+    if (ev.target.closest('[data-gsp-ok]')) { closeGspEditor('commit'); return; }
+    if (ev.target.closest('[data-gsp-cancel]')) { closeGspEditor('cancel'); return; }
+    const bar = ev.target.closest('[data-gsp-drag]');
+    if (bar) {
+      const r = el.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+      const g = { dx: ev.clientX - r.left, dy: ev.clientY - r.top, sr };
+      const mv = (e2) => { gspEditorState.pos = { x: e2.clientX - g.sr.left - g.dx, y: e2.clientY - g.sr.top - g.dy }; positionGspEditor(); };
+      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up);
+      ev.preventDefault();
+    }
+  });
+  renderCanvasOverlayCards();
+  positionGspEditor();
+  setTimeout(() => { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }, 10);
+}
+
+// bấm ra ngoài khung soạn → giữ nội dung (như GSP); bấm đúp vào thẻ chữ → sửa
+document.addEventListener('pointerdown', (e) => {
+  if (!gspEditorState) return;
+  if (e.target.closest('.gsp-editor')) return;
+  if (e.target.closest('#canvasOverlayLayer [data-txt-id="' + gspEditorState.item.id + '"]')) return;
+  closeGspEditor('commit');
+}, true);
+document.getElementById('canvasOverlayLayer').addEventListener('dblclick', (e) => {
+  const card = e.target.closest('[data-txt-id]');
+  if (!card) return;
+  const it = canvasAnnotations.texts.find((t) => t.id === card.dataset.txtId);
+  if (it) openAddCanvasTextModal(it.x, it.y, it);
+});
 
 // Wire Ink Bar, Image Upload/Paste/Drop, Overlay Card Drag & LaTeX Studio Upgrades
 document.getElementById('inkBar').addEventListener('click', (e) => {
@@ -1498,20 +1624,28 @@ document.getElementById('inkBar').addEventListener('click', (e) => {
   }
 });
 document.getElementById('inkSizeSlider').addEventListener('input', (e) => {
-  inkState.size = Number(e.target.value) || 3;
+  const v = Number(e.target.value) || 3;
+  if (inkState.eraser) inkState.eraserSize = v; else inkState.size = v;
+  scheduler.requestRender();
+});
+document.getElementById('btnInkEraser').addEventListener('click', () => {
+  inkState.eraser = !inkState.eraser;
+  updateInkBarMode();
+  canvas.style.cursor = inkState.eraser ? 'none' : 'crosshair';
+});
+document.getElementById('btnInkRedo').addEventListener('click', () => {
+  if (engine.redo()) { syncUI(); scheduler.requestRender(); }
 });
 document.getElementById('btnInkHighlighter').addEventListener('click', (e) => {
   inkState.highlighter = !inkState.highlighter;
   e.currentTarget.classList.toggle('active', inkState.highlighter);
 });
 document.getElementById('btnInkUndo').addEventListener('click', () => {
-  if (canvasAnnotations.inkStrokes.length) {
-    canvasAnnotations.inkStrokes.pop();
-    markProjectDirty('scene');
-    scheduler.requestRender();
-  }
+  // v15.4: dùng Undo chung (cả nét vẽ lẫn nét đã tẩy đều hoàn tác được)
+  if (engine.undo()) { syncUI(); markProjectDirty('scene'); scheduler.requestRender(); }
 });
 document.getElementById('btnInkClear').addEventListener('click', () => {
+  if (canvasAnnotations.inkStrokes.length) engine.pushHistory();
   canvasAnnotations.inkStrokes = [];
   markProjectDirty('scene');
   scheduler.requestRender();
@@ -1553,6 +1687,10 @@ stageElForDrop.addEventListener('drop', (e) => {
 });
 
 // Drag / Resize / Edit / Delete Overlay Cards
+// v15.4: giới hạn ảnh mới — thu nhỏ tới 60px, phóng to tới 6000px (trước đây tối đa 640px, bị CSS chặn ở 480px)
+const IMG_MIN_W = 60, IMG_MAX_W = 6000;
+function clampImgWidth(w) { return Math.max(IMG_MIN_W, Math.min(IMG_MAX_W, Math.round(w))); }
+let resizingImg = null;
 let draggingCard = null;
 const overlayEl = document.getElementById('canvasOverlayLayer');
 overlayEl.addEventListener('pointerdown', (e) => {
@@ -1565,12 +1703,29 @@ overlayEl.addEventListener('pointerdown', (e) => {
     markProjectDirty('scene');
     return;
   }
+  const rs = e.target.closest('[data-img-rs]');
+  if (rs) {
+    const [corner, id] = rs.dataset.imgRs.split(':');
+    const it = canvasAnnotations.images.find((x) => x.id === id);
+    const cardEl = rs.closest('.canvas-card');
+    const imgEl = cardEl && cardEl.querySelector('img');
+    if (it && cardEl && imgEl && !it.locked) {
+      const r = imgEl.getBoundingClientRect();
+      const ar = it.ar || (imgEl.naturalWidth && imgEl.naturalHeight ? imgEl.naturalWidth / imgEl.naturalHeight : r.width / Math.max(1, r.height));
+      resizingImg = { it, cardEl, corner, ar, startW: it.w || cardEl.offsetWidth, startH: r.height, startX: e.clientX, startY: e.clientY, origX: it.x, origY: it.y };
+      e.preventDefault();
+      e.stopPropagation();
+    } else if (it && it.locked) {
+      showToast('Ảnh đang khóa — bấm 🔓 để mở khóa trước khi đổi cỡ');
+    }
+    return;
+  }
   const sz = e.target.closest('[data-img-sz]');
   if (sz) {
     const [dir, id] = sz.dataset.imgSz.split(':');
     const it = canvasAnnotations.images.find((x) => x.id === id);
     if (it) {
-      it.w = Math.max(120, Math.min(640, (it.w || 260) + (dir === 'plus' ? 40 : -40)));
+      it.w = clampImgWidth((it.w || 260) * (dir === 'plus' ? 1.25 : 0.8));
       renderCanvasOverlayCards();
       markProjectDirty('scene');
     }
@@ -1610,6 +1765,21 @@ overlayEl.addEventListener('pointerdown', (e) => {
   }
 });
 window.addEventListener('pointermove', (e) => {
+  if (resizingImg) {
+    const g = resizingImg;
+    const east = g.corner.endsWith('e');
+    const north = g.corner.startsWith('n');
+    const dx = e.clientX - g.startX;
+    const newW = clampImgWidth(g.startW + (east ? dx : -dx));
+    const newH = newW / g.ar;
+    g.it.w = newW;
+    g.it.x = east ? g.origX : g.origX + (g.startW - newW);
+    g.it.y = north ? g.origY + (g.startH - newH) : g.origY;
+    g.cardEl.style.width = newW + 'px';
+    g.cardEl.style.left = g.it.x + 'px';
+    g.cardEl.style.top = g.it.y + 'px';
+    return;
+  }
   if (!draggingCard) return;
   draggingCard.item.x = Math.max(4, draggingCard.origX + (e.clientX - draggingCard.startX));
   draggingCard.item.y = Math.max(4, draggingCard.origY + (e.clientY - draggingCard.startY));
@@ -1619,6 +1789,7 @@ window.addEventListener('pointermove', (e) => {
   }
 });
 window.addEventListener('pointerup', () => {
+  if (resizingImg) { resizingImg = null; renderCanvasOverlayCards(); markProjectDirty('scene'); return; }
   if (draggingCard) { draggingCard = null; markProjectDirty('scene'); }
 });
 
@@ -1646,41 +1817,181 @@ document.getElementById('btnLatexTplProblem').addEventListener('click', () => {
   showToast('Đã chèn khung Đề bài / Lời giải chuẩn Olympiad');
 });
 
-// === v13 Phase 5: Pro/Admin Role Badges, Mobile Settings & Interactive Tour ===
-const ADMIN_EMAILS = ['deptraimaket111.222.333@gmail.com', 'lethanhthinhpro2010@gmail.com', 'chi.nguyen@dnes.vn'];
-const ROLE_PREVIEW_KEY = 'ginvertex_role_badge';
+// === v15.4: PHÂN QUYỀN — ADMIN chỉ Owner, PRO cấp theo từng tài khoản ===
+// Lưu ý kiến trúc: ứng dụng chạy hoàn toàn trên trình duyệt (Zero-Server) nên mọi kiểm tra
+// quyền đều ở phía client. Danh tính lấy từ Google (userinfo qua access token), danh sách PRO
+// lấy từ file tĩnh roles.json do Owner commit lên repo. Người dùng thường không có cách nào
+// bật tag ADMIN qua giao diện hay localStorage.
+const OWNER_EMAIL = 'chi.nguyen@dnes.vn';
+const ROLES_URL = './roles.json';
+const SHOW_PRO_BADGE_KEY = 'ginvertex_show_pro_badge_v1';
 const TOUR_SEEN_KEY = 'ginvertex_tour_v13_seen';
-let userRoleOverride = '';
 
+const rolesRegistry = { pro: new Set(), loaded: false, localDraft: null };
+let identityVerifying = false;
+
+function getVerifiedEmail() {
+  if (!authState.accessToken || !authState.emailVerified) return '';
+  return String(authState.user && authState.user.email || '').toLowerCase().trim();
+}
+
+function isOwnerAccount() {
+  const e = getVerifiedEmail();
+  return !!e && e === OWNER_EMAIL.toLowerCase();
+}
+
+function isProAccount() {
+  const e = getVerifiedEmail();
+  if (!e) return false;
+  if (isOwnerAccount()) return true;
+  return rolesRegistry.pro.has(e);
+}
+
+// Trả về 'owner' | 'pro' | '' (giữ tên cũ để tương thích hook kiểm thử)
 function resolveUserRole() {
-  if (userRoleOverride) return userRoleOverride;
-  const email = (authState.user && authState.user.email || '').toLowerCase().trim();
-  if (email && ADMIN_EMAILS.includes(email)) return 'admin';
-  return authState.user ? 'pro' : '';
+  if (isOwnerAccount()) return 'owner';
+  if (isProAccount()) return 'pro';
+  return '';
+}
+
+function getShowProBadgePref() {
+  try { return localStorage.getItem(SHOW_PRO_BADGE_KEY) !== '0'; } catch (_) { return true; }
+}
+function setShowProBadgePref(on, sync = true) {
+  try { localStorage.setItem(SHOW_PRO_BADGE_KEY, on ? '1' : '0'); } catch (_) {}
+  updateRoleBadgeUI();
+  if (sync && typeof scheduleSettingsSync === 'function') scheduleSettingsSync();
+}
+
+async function loadRolesRegistry() {
+  try {
+    const res = await fetch(ROLES_URL + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const list = Array.isArray(data.pro) ? data.pro : [];
+    rolesRegistry.pro = new Set(list.map((x) => String(x).toLowerCase().trim()).filter(Boolean));
+    rolesRegistry.loaded = true;
+  } catch (_) {
+    rolesRegistry.loaded = false;
+  }
+  updateRoleBadgeUI();
+}
+
+// Xác thực lại danh tính bằng Google mỗi khi có token nhưng email chưa được xác nhận
+// (ví dụ token khôi phục từ sessionStorage hoặc đồng bộ giữa các tab)
+async function verifyIdentityIfNeeded() {
+  if (identityVerifying || !authState.accessToken || authState.emailVerified) return;
+  identityVerifying = true;
+  try {
+    const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: 'Bearer ' + authState.accessToken },
+    });
+    if (res.ok) {
+      const info = await res.json();
+      authState.user = {
+        name: info.name || info.email || 'Người dùng Google',
+        email: info.email || '',
+        picture: info.picture || '',
+      };
+      authState.emailVerified = !!info.email && info.email_verified !== false;
+    }
+  } catch (_) {}
+  identityVerifying = false;
+  updateRoleBadgeUI();
 }
 
 function updateRoleBadgeUI() {
   const badge = document.getElementById('userRoleBadge');
-  if (!badge) return;
-  const role = resolveUserRole();
-  if (!role || role === 'free') {
-    badge.style.display = 'none';
-    return;
+  const proToggle = document.getElementById('btnMenuToggleRole');
+  const ownerBtn = document.getElementById('btnMenuOwnerPanel');
+  if (authState.accessToken && !authState.emailVerified) verifyIdentityIfNeeded();
+  const owner = isOwnerAccount();
+  const pro = isProAccount();
+  if (ownerBtn) ownerBtn.style.display = owner ? '' : 'none';
+  if (proToggle) {
+    proToggle.style.display = pro ? '' : 'none';
+    proToggle.textContent = getShowProBadgePref() ? '👑 Ẩn huy hiệu PRO' : '👑 Hiện huy hiệu PRO';
   }
-  badge.style.display = 'inline-flex';
-  badge.className = 'role-badge ' + (role === 'admin' ? 'admin' : 'pro');
-  badge.textContent = role === 'admin' ? 'ADMIN' : 'PRO';
+  if (!badge) return;
+  if (owner) {
+    badge.style.display = 'inline-flex';
+    badge.className = 'role-badge admin';
+    badge.textContent = 'ADMIN';
+  } else if (pro && getShowProBadgePref()) {
+    badge.style.display = 'inline-flex';
+    badge.className = 'role-badge pro';
+    badge.textContent = 'PRO';
+  } else {
+    badge.style.display = 'none';
+    badge.textContent = '';
+  }
 }
 
 document.getElementById('btnMenuToggleRole').addEventListener('click', () => {
   document.getElementById('userDropdown').classList.remove('open');
-  const order = ['admin', 'pro', 'free'];
-  const cur = resolveUserRole() || 'free';
-  userRoleOverride = order[(order.indexOf(cur) + 1) % order.length];
-  try { localStorage.setItem(ROLE_PREVIEW_KEY, userRoleOverride); } catch (_) {}
-  updateRoleBadgeUI();
-  showToast(userRoleOverride === 'free' ? 'Đã ẩn huy hiệu tài khoản' : `Đã bật huy hiệu ${userRoleOverride.toUpperCase()}`);
+  if (!isProAccount()) return;
+  const next = !getShowProBadgePref();
+  setShowProBadgePref(next);
+  showToast(next ? 'Đã bật hiển thị huy hiệu PRO' : 'Đã ẩn huy hiệu PRO trên giao diện của bạn');
 });
+
+// Bảng điều khiển Owner: quản lý danh sách PRO (chỉ Owner nhìn thấy & mở được)
+function openOwnerPanel() {
+  if (!isOwnerAccount()) return; // kiểm tra lại ở tầng trạng thái, không chỉ ẩn nút
+  const draft = new Set(rolesRegistry.pro);
+  const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  const renderRows = () => {
+    const box = document.getElementById('ownerProList');
+    if (!box) return;
+    const arr = Array.from(draft).sort();
+    box.innerHTML = arr.length
+      ? arr.map((e) => `<div class="owner-row"><span>${esc(e)}</span><button type="button" class="mini-btn" data-owner-del="${esc(e)}">Tắt PRO</button></div>`).join('')
+      : '<div class="owner-empty">Chưa có tài khoản PRO nào (Owner luôn có PRO).</div>';
+  };
+  const buildJson = () => JSON.stringify({ pro: Array.from(draft).sort() }, null, 2) + '\n';
+  openModal(
+    '🛡 Bảng điều khiển Owner — Quản lý PRO',
+    `<p class="owner-intro">Bật/tắt quyền <strong>PRO</strong> theo email Google. Vì ứng dụng không có máy chủ, danh sách có hiệu lực với mọi người sau khi bạn commit file <code>roles.json</code> bên dưới lên repo (Vercel tự deploy lại).</p>
+     <div class="owner-add"><input type="email" id="ownerProEmail" class="expr-input" placeholder="email@gmail.com" /><button type="button" class="btn primary" id="ownerProAdd">Bật PRO</button></div>
+     <div id="ownerProList" class="owner-list"></div>
+     <textarea id="ownerJsonOut" class="code-box" readonly style="height:110px;"></textarea>`,
+    [
+      { label: 'Sao chép roles.json', onClick: () => copyText(buildJson()) },
+      { label: 'Tải roles.json', onClick: () => {
+          const blob = new Blob([buildJson()], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a'); a.href = url; a.download = 'roles.json'; a.click();
+          URL.revokeObjectURL(url);
+        } },
+      { label: 'Áp dụng thử ngay trên máy này', primary: true, onClick: () => {
+          rolesRegistry.pro = new Set(draft);
+          updateRoleBadgeUI();
+          showToast('Đã áp dụng tạm thời. Hãy commit roles.json để có hiệu lực cho mọi người.');
+        } },
+      { label: 'Đóng', onClick: closeModal },
+    ]
+  );
+  const refreshOut = () => { const o = document.getElementById('ownerJsonOut'); if (o) o.value = buildJson(); };
+  renderRows(); refreshOut();
+  document.getElementById('ownerProAdd').addEventListener('click', () => {
+    const inp = document.getElementById('ownerProEmail');
+    const v = String(inp.value || '').toLowerCase().trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) { showToast('Email không hợp lệ'); return; }
+    draft.add(v); inp.value = ''; renderRows(); refreshOut();
+  });
+  document.getElementById('ownerProList').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-owner-del]');
+    if (!b) return;
+    draft.delete(b.dataset.ownerDel); renderRows(); refreshOut();
+  });
+}
+(function wireOwnerBtn() {
+  const b = document.getElementById('btnMenuOwnerPanel');
+  if (b) b.addEventListener('click', () => {
+    document.getElementById('userDropdown').classList.remove('open');
+    openOwnerPanel();
+  });
+})();
 
 const TOUR_STEPS = [
   {
@@ -2062,6 +2373,8 @@ window.__olympiadDgsV10 = {
   openOnboardingTour,
   finalizeLocusSelection,
   hitTestInkStroke,
+  drawEraserCursor,
+  eraseInkAt,
 };
 
 async function initApp() {
@@ -2093,7 +2406,9 @@ async function initApp() {
   try { const st = localStorage.getItem(THEME_STORAGE_KEY); if (st === 'dark' || st === 'light') applyThemeMode(st, false); } catch (_) {}
   try { const ct = localStorage.getItem(CUSTOM_THEME_KEY); if (ct) applyCustomThemePrefs(JSON.parse(ct), false); } catch (_) {}
   try { const gm = localStorage.getItem(GHOST_MODE_KEY); if (gm && ['full','light','off'].includes(gm)) { ghostPreviewMode = gm; document.getElementById('ghostModeSelect').value = gm; } } catch (_) {}
-  try { const rl = localStorage.getItem(ROLE_PREVIEW_KEY); if (rl) userRoleOverride = rl; updateRoleBadgeUI(); } catch (_) {}
+  try { localStorage.removeItem('ginvertex_role_badge'); } catch (_) {} // xóa cờ ADMIN/PRO tự bật của phiên bản cũ
+  updateRoleBadgeUI();
+  loadRolesRegistry();
   try {
     const savedOri = localStorage.getItem('olympiad_dgs_orientation');
     if (savedOri && ['auto', 'landscape', 'portrait'].includes(savedOri)) {

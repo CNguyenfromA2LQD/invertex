@@ -623,6 +623,26 @@ function drawGhostPreview() {
         } else if (tool === 'mixtilinear_in') {
           const r = mixtilinearIncircleOf(v0, v1, mouseW);
           if (r && r.defined) drawGhostCircle(r.value);
+        } else if (tool === 'mixtilinear_ex') {
+          const r = mixtilinearExcircleOf(v0, v1, mouseW);
+          if (r && r.defined) drawGhostCircle(r.value);
+        } else if (tool === 'apollonius') {
+          const r = apolloniusCircleOf(v0, v1, mouseW);
+          if (r && r.defined) {
+            if (r.value.kind === 'line') drawGhostLine(r.value); else drawGhostCircle(r.value);
+          }
+        } else if (tool === 'feuerbach') {
+          const r = feuerbachPointOf(v0, v1, mouseW);
+          if (r && r.defined) {
+            const fp = camera.worldToScreen(r.value.x, r.value.y, { x: 0, y: 0 });
+            ctx.beginPath(); ctx.arc(fp.x, fp.y, 5, 0, Math.PI * 2); ctx.stroke();
+            // Vẽ mờ (I) và (N) để thấy tiếp điểm
+            const ic = incircleOf(v0, v1, mouseW), eu = eulerCircleOf(v0, v1, mouseW);
+            ctx.save(); ctx.globalAlpha = 0.45;
+            if (ic.defined) drawGhostCircle(ic.value);
+            if (eu.defined) drawGhostCircle(eu.value);
+            ctx.restore();
+          }
         }
       }
       // Translate vector live preview: selection = [src, A], mouse = B
@@ -994,6 +1014,7 @@ function renderCanvas() {
   // Pass 3: Live Measurements & Free Ink Annotations
   drawMeasurementsPass();
   drawFreeInkPass();
+    if (typeof drawEraserCursor === 'function') drawEraserCursor();
 
   // Pass 4: Touch Magnifier Loupe & Marquee Selection Rectangle
   drawTouchMagnifier();

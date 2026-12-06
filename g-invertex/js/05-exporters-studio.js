@@ -627,6 +627,7 @@ window.addEventListener('keydown', (e) => {
       deleteMultiSelected();
     }
   } else if (e.key === 'Escape') {
+    if (uiState.tool === 'toggle_vis') { setTool('move'); return; }
     uiState.selection = [];
     uiState.multiSelected.clear();
     uiState.marquee.active = false;

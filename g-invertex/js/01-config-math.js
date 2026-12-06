@@ -419,6 +419,67 @@ function mixtilinearIncircleOf(A, B, C) {
   return ok(res.value, { aux: { I, X, Y, U, V, M } });
 }
 
+// --- v15.4: Mixtilinear ngoài, Điểm Feuerbach, Đường tròn Apollonius ---
+function triangleMetrics(A, B, C) {
+  const a = dist(B, C), b = dist(C, A), c = dist(A, B);
+  const area2 = Math.abs((B.x - A.x) * (C.y - A.y) - (B.y - A.y) * (C.x - A.x));
+  const per = a + b + c;
+  // Tam giác suy biến (3 điểm thẳng hàng hoặc trùng nhau): so với cỡ tam giác để không phụ thuộc zoom
+  if (!(per > EPS) || area2 < 1e-9 * per * per) return null;
+  return { a, b, c, s: per / 2, S: area2 / 2, per };
+}
+
+function mixtilinearExcircleOf(A, B, C) {
+  // Mixtilinear ngoài góc A: tiếp xúc tia AB, AC và tiếp xúc ngoài với (O)
+  if (!isFinitePt(A) || !isFinitePt(B) || !isFinitePt(C)) return undef('invalid');
+  const m = triangleMetrics(A, B, C);
+  if (!m) return undef('collinear');
+  const { a, b, c, s, S } = m;
+  const denom = -a + b + c;
+  if (!(denom > EPS) || !(s - a > EPS)) return undef('degenerate');
+  const ra = S / (s - a);
+  const Ia = { x: (-a * A.x + b * B.x + c * C.x) / denom, y: (-a * A.y + b * B.y + c * C.y) / denom };
+  const cos2 = (s * (s - a)) / (b * c);
+  if (!(cos2 > EPS)) return undef('degenerate');
+  const rExt = ra / cos2;
+  const O = { x: A.x + (Ia.x - A.x) / cos2, y: A.y + (Ia.y - A.y) / cos2 };
+  if (!isFinitePt(O) || !Number.isFinite(rExt) || rExt < EPS) return undef('degenerate');
+  return ok({ kind: 'circle', center: O, radius: rExt });
+}
+
+function feuerbachPointOf(A, B, C) {
+  // Tiếp điểm của đường tròn nội tiếp (I) và đường tròn Euler (N) — tọa độ tỉ cự
+  if (!isFinitePt(A) || !isFinitePt(B) || !isFinitePt(C)) return undef('invalid');
+  const m = triangleMetrics(A, B, C);
+  if (!m) return undef('collinear');
+  const { a, b, c } = m;
+  const wA = (b - c) * (b - c) * (b + c - a);
+  const wB = (c - a) * (c - a) * (c + a - b);
+  const wC = (a - b) * (a - b) * (a + b - c);
+  const sum = wA + wB + wC;
+  // Tam giác đều: (I) trùng (N) → mọi điểm đều là tiếp điểm → không xác định
+  if (!(sum > 1e-12 * m.per * m.per * m.per)) return undef('equilateral');
+  const P = { kind: 'point', x: (wA * A.x + wB * B.x + wC * C.x) / sum, y: (wA * A.y + wB * B.y + wC * C.y) / sum };
+  return isFinitePt(P) ? ok(P) : undef('invalid');
+}
+
+function apolloniusCircleOf(A, B, C) {
+  // Đường tròn A-Apollonius: đường kính DD' (chân phân giác trong & ngoài góc A trên BC)
+  if (!isFinitePt(A) || !isFinitePt(B) || !isFinitePt(C)) return undef('invalid');
+  const m = triangleMetrics(A, B, C);
+  if (!m) return undef('collinear');
+  const { b, c } = m;
+  if (Math.abs(b - c) <= 1e-7 * (b + c)) {
+    // Cân tại A: suy biến thành đường trung trực của BC
+    return perpBisectorOf(B, C);
+  }
+  const D = { x: (b * B.x + c * C.x) / (b + c), y: (b * B.y + c * C.y) / (b + c) };
+  const D2 = { x: (b * B.x - c * C.x) / (b - c), y: (b * B.y - c * C.y) / (b - c) };
+  const r = dist(D, D2) / 2;
+  if (!isFinitePt(D2) || !(r > EPS)) return undef('degenerate');
+  return ok({ kind: 'circle', center: { x: (D.x + D2.x) / 2, y: (D.y + D2.y) / 2 }, radius: r });
+}
+
 function orthocenterOf(A, B, C) {
   const cc = circumcircleOf(A, B, C);
   if (!cc.defined) return undef('collinear');

@@ -623,7 +623,7 @@ function openCustomizeToolboxModal() {
     toolboxConfig.hiddenGroups = { transform: true };
     toolboxConfig.hiddenTools = {
       ray: true, circle_diam: true, ext_bisector: true, common_tangents: true,
-      mixtilinear_in: true, lemoine: true, euler_center: true,
+      mixtilinear_in: true, mixtilinear_ex: true, feuerbach: true, apollonius: true, lemoine: true, euler_center: true,
       polar: true, pole: true, harmonic_conj: true, symmedian: true, isogonal_conj: true, isotomic_conj: true, simson_line: true,
     };
     saveToolboxConfig();
@@ -706,6 +706,9 @@ const TOOL_HINTS = {
   excircle: 'Đường tròn bàng tiếp góc A: Chọn 3 đỉnh A (góc bàng tiếp), B, C',
   euler_circle: 'Đường tròn Euler (9 điểm): Chọn 3 đỉnh A, B, C',
   mixtilinear_in: 'Đường tròn Mixtilinear nội tiếp góc A: Chọn 3 đỉnh A, B, C',
+  mixtilinear_ex: 'Đường tròn Mixtilinear ngoài góc A: Chọn đỉnh A trước, rồi 2 đỉnh B, C',
+  feuerbach: 'Điểm Feuerbach Fₑ (tiếp điểm (I) và (Euler)): Chọn 3 đỉnh A, B, C',
+  apollonius: 'Đường tròn A-Apollonius: Chọn đỉnh A trước, rồi 2 đỉnh B, C (cân tại A → đường trung trực BC)',
   circumcenter: 'Tâm ngoại tiếp O: Chọn 3 đỉnh A, B, C',
   incenter: 'Tâm nội tiếp I: Chọn 3 đỉnh A, B, C',
   excenter: 'Tâm bàng tiếp Ia: Chọn 3 đỉnh A, B, C',
@@ -727,6 +730,51 @@ const TOOL_HINTS = {
   toggle_label: 'Ẩn/hiện tên: Click trực tiếp vào bất kỳ đối tượng nào để ẩn hoặc hiện nhãn tên',
   rename_obj: 'Đổi tên đối tượng: Click vào điểm/đường/tròn muốn đổi tên (hỗ trợ chỉ số dưới A_{1})',
 };
+
+// v15.4: dùng chung cho công cụ Giao điểm và phím tắt Ctrl+Shift+I
+function createIntersectionsForPair(id1, id2) {
+  const n1 = engine.nodes.get(id1);
+  const n2 = engine.nodes.get(id2);
+  if (!n1 || !n2 || !n1.result.defined || !n2.result.defined) { showToast('Đối tượng chưa xác định'); return 0; }
+  const pts = intersectShapes(n1.result.value, n2.result.value);
+  if (pts.length === 0) {
+    showToast('Hai đối tượng hiện chưa có giao điểm');
+    return 0;
+  }
+  const findExistingPointAt = (pt) => {
+    for (const id of engine.order) {
+      const en = engine.nodes.get(id);
+      if (!en || !en.result.defined || en.result.value.kind !== 'point') continue;
+      if (Math.hypot(en.result.value.x - pt.x, en.result.value.y - pt.y) < 1e-4) return en;
+    }
+    return null;
+  };
+  let addedCount = 0;
+  const reusedLabels = [];
+  for (let idx = 0; idx < pts.length; idx++) {
+    const dup = findExistingPointAt(pts[idx]);
+    if (dup) {
+      if (!dup.style.visible) dup.style.visible = true;
+      reusedLabels.push(dup.label || dup.id);
+    } else {
+      engine.addNode({
+        type: 'intersection',
+        deps: [id1, id2],
+        params: { index: idx },
+        recordHistory: addedCount === 0,
+      });
+      addedCount++;
+    }
+  }
+  if (addedCount === 0 && reusedLabels.length) {
+    showToast(`Giao điểm đã tồn tại (${reusedLabels.join(', ')}) — không tạo trùng`);
+  } else if (reusedLabels.length) {
+    showToast(`Đã tạo ${addedCount} giao điểm mới (giữ nguyên ${reusedLabels.join(', ')})`);
+  } else if (addedCount) {
+    showToast(`Đã tạo ${addedCount} giao điểm`);
+  }
+  return addedCount;
+}
 
 function showToast(msg) {
   const t = document.getElementById('toast');
@@ -795,9 +843,28 @@ function syncUI() {
 }
 
 function setTool(tool) {
+  // v15.4 · 3.5: chọn điểm/đối tượng rồi bấm "Ẩn/Hiện hình" → ẩn ngay + vào chế độ Ẩn/Hiện liên tục
+  let preHide = null;
+  if (tool === 'toggle_vis' && uiState.tool !== 'toggle_vis') {
+    const ids = new Set(uiState.multiSelected);
+    if (uiState.popoverNodeId) ids.add(uiState.popoverNodeId);
+    if (uiState.tool === 'move') for (const id of uiState.selection) ids.add(id);
+    preHide = Array.from(ids).map((id) => engine.nodes.get(id)).filter((n) => n && n.style && n.style.visible);
+  }
   closeStylePopover();
   uiState.tool = tool;
   uiState.selection = [];
+  if (tool === 'toggle_vis') {
+    if (preHide && preHide.length) {
+      engine.pushHistory();
+      for (const n of preHide) n.style.visible = false;
+      showToast(`Đã ẩn ${preHide.length} đối tượng — đang ở chế độ Ẩn/Hiện: bấm để ẩn thêm hoặc hiện lại (Esc để thoát)`);
+    }
+    uiState.multiSelected.clear();
+    if (typeof updateBulkDeleteBtn === 'function') updateBulkDeleteBtn();
+    if (preHide && preHide.length) syncUI();
+  }
+  document.body.classList.toggle('vis-mode', tool === 'toggle_vis');
   uiState.sketching = false;
   uiState.sketchPts = [];
   uiState.sketchTouchedIds.clear();
@@ -963,7 +1030,7 @@ function handleToolClick(sx, sy) {
 
   // 3-point tools
   if ([
-    'circumcircle', 'incircle', 'excircle', 'euler_circle', 'mixtilinear_in',
+    'circumcircle', 'incircle', 'excircle', 'euler_circle', 'mixtilinear_in', 'mixtilinear_ex', 'feuerbach', 'apollonius',
     'circumcenter', 'incenter', 'excenter', 'orthocenter', 'centroid', 'lemoine', 'euler_center',
     'angle_bisector', 'ext_bisector', 'symmedian', 'harmonic_conj',
   ].includes(tool)) {
@@ -976,6 +1043,12 @@ function handleToolClick(sx, sy) {
         const vA = engine.nodes.get(uiState.selection[0])?.label || 'A';
         const cleanBase = vA.replace(/_\{([^}]+)\}/g, '$1');
         customLbl = `${cleanBase}_{mix}`;
+      }
+      if (tool === 'mixtilinear_ex') {
+        const vA = engine.nodes.get(uiState.selection[0])?.label || 'A';
+        customLbl = `${vA.replace(/_\{([^}]+)\}/g, '$1')}_{mix-ex}`;
+      } else if (tool === 'feuerbach') {
+        customLbl = engine.nextLabel('point', 'F_e');
       }
       const created = engine.addNode({
         type: tool,
@@ -1017,43 +1090,7 @@ function handleToolClick(sx, sy) {
     if (!hit) return;
     if (!uiState.selection.includes(hit.id)) uiState.selection.push(hit.id);
     if (uiState.selection.length === 2) {
-      const n1 = engine.nodes.get(uiState.selection[0]);
-      const n2 = engine.nodes.get(uiState.selection[1]);
-      const pts = intersectShapes(n1.result.value, n2.result.value);
-      if (pts.length === 0) {
-        showToast('Hai đối tượng hiện chưa có giao điểm');
-      } else {
-        const findExistingPointAt = (pt) => {
-          for (const id of engine.order) {
-            const en = engine.nodes.get(id);
-            if (!en || !en.result.defined || en.result.value.kind !== 'point') continue;
-            if (Math.hypot(en.result.value.x - pt.x, en.result.value.y - pt.y) < 1e-4) return en;
-          }
-          return null;
-        };
-        let addedCount = 0;
-        let reusedLabels = [];
-        for (let idx = 0; idx < pts.length; idx++) {
-          const dup = findExistingPointAt(pts[idx]);
-          if (dup) {
-            if (!dup.style.visible) dup.style.visible = true;
-            reusedLabels.push(dup.label || dup.id);
-          } else {
-            engine.addNode({
-              type: 'intersection',
-              deps: [...uiState.selection],
-              params: { index: idx },
-              recordHistory: addedCount === 0,
-            });
-            addedCount++;
-          }
-        }
-        if (addedCount === 0 && reusedLabels.length) {
-          showToast(`Giao điểm đã tồn tại (${reusedLabels.join(', ')}) — không tạo trùng`);
-        } else if (reusedLabels.length) {
-          showToast(`Đã tạo ${addedCount} giao điểm mới (giữ nguyên ${reusedLabels.join(', ')})`);
-        }
-      }
+      createIntersectionsForPair(uiState.selection[0], uiState.selection[1]);
       uiState.selection = [];
     }
     syncUI(); scheduler.requestRender();
@@ -1641,6 +1678,15 @@ canvas.addEventListener('pointerdown', (e) => {
   }
 
   // v13/v14: Free Ink Annotation Pen (integrated into unified Undo/Redo + auto-white in dark mode)
+  if (uiState.tool === 'free_ink' && e.button === 0 && inkState.eraser) {
+    engine.pushHistory();
+    inkState.cursor = { x, y };
+    inkState.erasing = { erased: 0 };
+    inkState.erasing.erased += eraseInkAt(x, y);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    scheduler.requestRender();
+    return;
+  }
   if (uiState.tool === 'free_ink' && e.button === 0) {
     engine.pushHistory();
     const wpt = camera.screenToWorld(x, y, { x: 0, y: 0 });
@@ -1844,6 +1890,12 @@ canvas.addEventListener('pointermove', (e) => {
     return;
   }
 
+  if (uiState.tool === 'free_ink' && inkState.eraser) {
+    inkState.cursor = { x: pos.x, y: pos.y };
+    if (inkState.erasing) inkState.erasing.erased += eraseInkAt(pos.x, pos.y);
+    scheduler.requestRender();
+    if (inkState.erasing) return;
+  }
   if (activeInkStroke) {
     const wpt = camera.screenToWorld(pos.x, pos.y, { x: 0, y: 0 });
     const last = activeInkStroke.pts[activeInkStroke.pts.length - 1];
@@ -1930,6 +1982,12 @@ function endPointer(e) {
   cancelLongPressTimer();
   try { if (canvas.hasPointerCapture && canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId); } catch (_) {}
   uiState.activePointers.delete(e.pointerId);
+  if (inkState.erasing) {
+    if (!inkState.erasing.erased) engine.undoStack.pop(); else markProjectDirty('scene');
+    inkState.erasing = null;
+    scheduler.requestRender();
+    return;
+  }
   if (activeInkStroke) {
     activeInkStroke = null;
     markProjectDirty('scene');
@@ -1984,6 +2042,7 @@ function endPointer(e) {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 canvas.addEventListener('pointerleave', () => {
+  inkState.cursor = null;
   uiState.cursorActive = false;
   uiState.snapTarget = null;
   scheduler.requestRender();

@@ -1,4 +1,4 @@
-# G-InverTeX v15.3 — Bản deploy Vercel
+# G-InverTeX v15.4 — Bản deploy Vercel
 
 ## Cấu trúc thư mục (giữ nguyên, phân biệt chữ hoa/thường)
 ```
@@ -33,3 +33,14 @@ Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client ID
 **Authorized JavaScript origins** → thêm `https://<tên-project>.vercel.app`.
 Nếu đã cấu hình OAuth consent screen, thêm tên miền đó vào **Authorized domains**
 và đổi link Privacy Policy thành `https://<tên-project>.vercel.app/privacy`.
+
+
+## Có gì mới ở v15.4
+
+- **Phím tắt** (giữ Ctrl, click đối tượng, bấm phím lệnh): Ctrl+H ẩn/hiện, Ctrl+M trung điểm, Ctrl+L nối 2 điểm, Ctrl+K đổi tên (hỗ trợ `A_1`), Ctrl+Shift+I giao điểm. Gán lại ở **Cài đặt → Phím tắt**.
+- **Sao lưu theo tài khoản** (Cài đặt → Sao lưu, hoặc menu tài khoản): tự động mỗi 10 phút khi có thay đổi + nút "Sao lưu ngay", khôi phục trên thiết bị khác, xuất/nhập file JSON.
+- **Vai trò**: huy hiệu ADMIN chỉ hiện cho Owner (email Google đã xác minh trùng `OWNER_EMAIL` trong `js/07-features-ui.js`). PRO cấp qua file `roles.json` (Owner dùng *Bảng điều khiển Owner* để tạo nội dung file rồi commit). Đây là cơ chế phía trình duyệt, không thay thế kiểm soát phía máy chủ.
+- **Ảnh**: giới hạn lớn hơn nhiều, 4 tay nắm góc giữ tỉ lệ. **Tẩy nét** cho bút nháp (có vòng tròn con trỏ, Undo/Redo). **LaTeX nổi** bán trong suốt, xem trước trực tiếp, bấm đúp để sửa.
+- **Ẩn/Hiện hình**: chọn đối tượng rồi bấm công cụ → ẩn ngay và ở lại chế độ Ẩn/Hiện (Esc để thoát).
+- **Công cụ mới**: đường tròn Mixtilinear ngoài, điểm Feuerbach, đường tròn Apollonius (xuất TikZ/Asymptote chính xác).
+- Sửa màu chữ/nền khi đổi Sáng/Tối trong Cài đặt.

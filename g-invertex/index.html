@@ -45,7 +45,9 @@
             </div>
             <button class="user-dropdown-item" id="btnMenuSyncNow">☁️ Đồng bộ Drive ngay</button>
             <button class="user-dropdown-item" id="btnMenuSyncSettings">⚙ Cài đặt kết nối Google</button>
-            <button class="user-dropdown-item" id="btnMenuToggleRole">👑 Chuyển huy hiệu (Pro / Admin)</button>
+            <button class="user-dropdown-item" id="btnMenuBackup">💾 Sao lưu &amp; Khôi phục</button>
+            <button class="user-dropdown-item" id="btnMenuToggleRole" style="display:none;">👑 Ẩn huy hiệu PRO</button>
+            <button class="user-dropdown-item" id="btnMenuOwnerPanel" style="display:none;">🛡 Bảng điều khiển Owner</button>
             <button class="user-dropdown-item danger" id="btnMenuSignOut">⎋ Đăng xuất Google</button>
           </div>
         </div>
@@ -111,6 +113,8 @@
                   <option value="portrait">📱 Khóa Dọc</option>
                 </select>
                 <button class="btn" id="btnOnboardingTour" title="Mở hướng dẫn tân thủ tương tác">❓ Hướng dẫn</button>
+                <button class="btn" id="btnShortcutSettings" title="Xem và gán lại phím tắt (Ctrl + chọn đối tượng + phím lệnh)">⌨ Phím tắt</button>
+                <button class="btn" id="btnBackupSettings" title="Sao lưu / khôi phục bài toán và cài đặt">💾 Sao lưu</button>
                 <div class="mobile-more-wrap" id="mobileMoreWrap" style="display:none;">
                   <button class="btn" id="btnMobileMore" title="Thêm tùy chọn">⋯ Thêm</button>
                 </div>
@@ -239,6 +243,8 @@
               <button class="tool-btn" data-tool="excircle"><span class="tool-icon">⊙</span>Đường tròn bàng tiếp</button>
               <button class="tool-btn" data-tool="euler_circle"><span class="tool-icon">Ⓨ</span>Đường tròn Euler (9 điểm)</button>
               <button class="tool-btn" data-tool="mixtilinear_in"><span class="tool-icon">Ⓜ</span>Mixtilinear nội tiếp</button>
+              <button class="tool-btn" data-tool="mixtilinear_ex" title="Chọn đỉnh A trước, rồi B, C"><span class="tool-icon">Ⓜ</span>Mixtilinear ngoài</button>
+              <button class="tool-btn" data-tool="apollonius" title="Chọn đỉnh A trước, rồi B, C"><span class="tool-icon">Ⓐ</span>Đường tròn Apollonius</button>
               <div class="ggb-sub-head">Các tâm đặc biệt</div>
               <button class="tool-btn" data-tool="circumcenter"><span class="tool-icon">O</span>Tâm ngoại tiếp (O)</button>
               <button class="tool-btn" data-tool="incenter"><span class="tool-icon">I</span>Tâm nội tiếp (I)</button>
@@ -247,6 +253,7 @@
               <button class="tool-btn" data-tool="centroid"><span class="tool-icon">G</span>Trọng tâm (G)</button>
               <button class="tool-btn" data-tool="lemoine"><span class="tool-icon">K</span>Điểm Lemoine (K)</button>
               <button class="tool-btn" data-tool="euler_center"><span class="tool-icon">N</span>Tâm Euler (N)</button>
+              <button class="tool-btn" data-tool="feuerbach"><span class="tool-icon">Fₑ</span>Điểm Feuerbach (Fₑ)</button>
               <div class="ggb-sub-head">Xạ ảnh &amp; Liên hợp</div>
               <button class="tool-btn" data-tool="polar"><span class="tool-icon">⊶</span>Đường đối cực</button>
               <button class="tool-btn" data-tool="pole"><span class="tool-icon">⊷</span>Cực của đường thẳng d</button>
@@ -382,7 +389,9 @@
           <button type="button" class="ink-dot" data-ink-col="#1c1917" style="background:#1c1917;" title="Đen"></button>
           <input type="range" id="inkSizeSlider" min="1" max="16" value="3" style="width:64px;" title="Độ dày nét nháp" />
           <button type="button" class="mini-btn" id="btnInkHighlighter" title="Bật/tắt chế độ bút dạ quang mờ">🖍 Dạ quang</button>
-          <button type="button" class="mini-btn" id="btnInkUndo" title="Hoàn tác nét nháp cuối">↶</button>
+          <button type="button" class="mini-btn" id="btnInkEraser" title="Tẩy nét: rê vòng tròn lên nét nháp để xóa nét đó">🧽 Tẩy</button>
+          <button type="button" class="mini-btn" id="btnInkUndo" title="Hoàn tác (Ctrl+Z)">↶</button>
+          <button type="button" class="mini-btn" id="btnInkRedo" title="Làm lại (Ctrl+Y)">↷</button>
           <button type="button" class="mini-btn" id="btnInkClear" style="color:#b91c1c;" title="Xóa toàn bộ nét nháp">Xóa nháp</button>
         </div>
         <div class="style-popover" id="stylePopover" role="dialog" aria-label="Tùy chỉnh đối tượng">
@@ -776,5 +785,7 @@
   <script src="./js/05-exporters-studio.js"></script>
   <script src="./js/06-storage-drive.js"></script>
   <script src="./js/07-features-ui.js"></script>
+  <script src="./js/08-shortcuts.js"></script>
+  <script src="./js/09-account-backup.js"></script>
 </body>
 </html>

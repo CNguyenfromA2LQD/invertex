@@ -37,6 +37,7 @@ const authState = {
   driveFolderId: null,
   settingsDriveFileId: null,
   sessionExpired: false,
+  emailVerified: false,
 };
 
 function persistAuthSession() {
@@ -395,6 +396,9 @@ function collectUserSettings() {
     customMacros: typeof customMacros !== 'undefined' ? customMacros : [],
     theme: document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light',
     customTheme: typeof customThemePrefs !== 'undefined' ? customThemePrefs : null,
+    shortcuts: typeof shortcutMap !== 'undefined' ? { ...shortcutMap } : null,
+    showProBadge: typeof getShowProBadgePref === 'function' ? getShowProBadgePref() : true,
+    autoBackup: typeof getAutoBackupPref === 'function' ? getAutoBackupPref() : true,
     updatedAt: Date.now(),
   };
 }
@@ -447,6 +451,9 @@ function applyUserSettings(cfg) {
     if (b) b.classList.toggle('active', naturalTypeEnabled);
     try { localStorage.setItem('olympiad_dgs_natural_type', naturalTypeEnabled ? '1' : '0'); } catch (_) {}
   }
+  if (cfg.shortcuts && typeof applyShortcutConfig === 'function') applyShortcutConfig(cfg.shortcuts, true);
+  if (typeof cfg.showProBadge === 'boolean' && typeof setShowProBadgePref === 'function') setShowProBadgePref(cfg.showProBadge, false);
+  if (typeof cfg.autoBackup === 'boolean' && typeof setAutoBackupPref === 'function') setAutoBackupPref(cfg.autoBackup, false);
   scheduler.requestRender();
 }
 
@@ -597,6 +604,7 @@ const GoogleDriveSync = (() => {
           showToast('Đã kết nối Google Drive (quyền tối thiểu drive.file)');
           await syncSettingsFromDrive();
           await refreshProjectsFromDrive({ silent: true });
+          try { if (typeof onGoogleSignedIn === 'function') await onGoogleSignedIn(); } catch (_) {}
           if (hasProjectContent()) {
             await flushDriveSave();
           } else {
@@ -628,6 +636,8 @@ const GoogleDriveSync = (() => {
         email: info.email || '',
         picture: info.picture || '',
       };
+      // Email chỉ được tin cậy khi vừa được Google xác nhận qua access token (không lấy từ bộ nhớ trình duyệt)
+      authState.emailVerified = !!info.email && info.email_verified !== false;
     } catch (_) {}
   }
 
@@ -635,6 +645,7 @@ const GoogleDriveSync = (() => {
     const tok = authState.accessToken;
     authState.accessToken = null;
     authState.user = null;
+    authState.emailVerified = false;
     authState.driveFolderId = null;
     authState.settingsDriveFileId = null;
     authState.sessionExpired = false;
@@ -763,9 +774,45 @@ const GoogleDriveSync = (() => {
     if (out.id) authState.settingsDriveFileId = out.id;
   }
 
+  // --- v15.4: sao lưu toàn bộ tài khoản (dự án + cài đặt) vào Drive appData ---
+  async function findAppDataFileId(name) {
+    const q = encodeURIComponent(`name='${name}' and trashed=false`);
+    const res = await driveFetch(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=appDataFolder&fields=files(id,modifiedTime)`);
+    const data = await res.json();
+    return (data.files && data.files[0]) || null;
+  }
+
+  async function saveBackupToDrive(bundle) {
+    if (!authState.accessToken) throw new Error('NO_TOKEN');
+    const existing = await findAppDataFileId('backup.json');
+    const boundary = 'olympiad_bak_' + Date.now();
+    const metadata = existing
+      ? { name: 'backup.json', mimeType: 'application/json' }
+      : { name: 'backup.json', mimeType: 'application/json', parents: ['appDataFolder'] };
+    const url = existing
+      ? `https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(existing.id)}?uploadType=multipart&fields=id,modifiedTime`
+      : 'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,modifiedTime';
+    const res = await driveFetch(url, {
+      method: existing ? 'PATCH' : 'POST',
+      headers: { 'Content-Type': `multipart/related; boundary=${boundary}` },
+      body: buildMultipartBody(metadata, bundle, boundary),
+    });
+    return res.json();
+  }
+
+  async function loadBackupFromDrive() {
+    if (!authState.accessToken) throw new Error('NO_TOKEN');
+    const existing = await findAppDataFileId('backup.json');
+    if (!existing) return null;
+    const dl = await driveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(existing.id)}?alt=media`);
+    return { bundle: await dl.json(), modifiedTime: existing.modifiedTime };
+  }
+
   return {
     signIn,
     signOut,
+    saveBackupToDrive,
+    loadBackupFromDrive,
     uploadProject,
     listDriveProjects,
     downloadProject,
@@ -923,6 +970,7 @@ function updateAuthUI() {
     storageBadge.className = 'loc-badge local';
     storageBadge.textContent = authState.sessionExpired ? 'Hết phiên Google · Đang lưu máy' : 'Chế độ Cục bộ (IndexedDB)';
     refreshDriveBtn.style.display = 'none';
+    if (typeof updateRoleBadgeUI === 'function') updateRoleBadgeUI();
   }
 }
 
