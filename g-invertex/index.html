@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>G-InverTeX — Hình học Olympiad &amp; Soạn thảo LaTeX</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app" id="appRoot">
+    <button type="button" class="topbar-restore-pill" id="btnShowTopbar" title="Hiện lại thanh công cụ trên (Phím H)">▾ Hiện thanh công cụ G-InverTeX</button>
+    <header class="topbar">
+      <div class="brand">
+        <button class="btn" id="btnToggleTools" type="button" title="Đóng/mở thanh công cụ (Giao diện mới &amp; cũ)" style="padding:5px 9px;font-size:15px;line-height:1;">☰</button>
+        <span style="font-weight:800;letter-spacing:-0.02em;">G-InverTeX</span>
+        <span class="brand-badge" id="brandFpsBadge">30fps · VMO/IMO</span>
+        <div class="proj-bar">
+          <input type="text" id="projectTitleInput" class="proj-title-input" value="Bài toán chưa đặt tên" title="Bấm để đổi tên bài toán (Enter để lưu)" aria-label="Tên bài toán" />
+          <span class="save-pill" id="saveStatusPill" title="Bấm để lưu ngay (Ctrl+S)">
+            <span class="save-dot dot-saved" id="saveStatusDot"></span>
+            <span id="saveStatusText">Đã lưu trên máy</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button class="btn" id="btnUndo" title="Hoàn tác (Ctrl+Z)" disabled>↶ <span class="txt">Undo</span></button>
+        <button class="btn" id="btnRedo" title="Làm lại (Ctrl+Y)" disabled>↷ <span class="txt">Redo</span></button>
+        <button class="btn primary" id="btnLatexStudio" title="Trình bày lời giải LaTeX và xuất PDF hoàn chỉnh">📄 LaTeX / PDF</button>
+
+        <div class="user-menu-wrap" id="userMenuWrap">
+          <button class="btn btn-google-signin" id="btnGoogleAuth" title="Đăng nhập Google để tự động lưu lên Google Drive">
+            <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.7-2.4 3.6v3h3.8c2.2-2.1 3.6-5.1 3.6-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.8-3c-1.1.7-2.5 1.2-4.2 1.2-3.2 0-6-2.2-7-5.2H1.1v3.1C3.1 21.2 7.2 24 12 24z"/><path fill="#FBBC05" d="M5 14.1c-.2-.7-.4-1.4-.4-2.1s.1-1.4.4-2.1V6.8H1.1C.4 8.3 0 10.1 0 12s.4 3.7 1.1 5.2l3.9-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.2 0 3.1 2.8 1.1 6.8l3.9 3.1c1-3 3.8-5.1 7-5.1z"/></svg>
+            <span>Đăng nhập</span>
+          </button>
+          <button class="user-avatar-btn" id="userAvatarBtn" style="display:none;" title="Tài khoản Google &amp; Đồng bộ Drive">
+            <span class="user-avatar-img" id="userAvatarFallback">G</span>
+            <img class="user-avatar-img" id="userAvatarImg" alt="" style="display:none;" />
+            <span id="userShortName">Tài khoản</span><span class="role-badge admin" id="userRoleBadge" style="display:none;">ADMIN</span>
+          </button>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="user-dropdown-head">
+              <div class="user-dropdown-name" id="userDropdownName">Người dùng Google</div>
+              <div class="user-dropdown-email" id="userDropdownEmail">Chưa kết nối</div>
+            </div>
+            <button class="user-dropdown-item" id="btnMenuSyncNow">☁️ Đồng bộ Drive ngay</button>
+            <button class="user-dropdown-item" id="btnMenuSyncSettings">⚙ Cài đặt kết nối Google</button>
+            <button class="user-dropdown-item" id="btnMenuToggleRole">👑 Chuyển huy hiệu (Pro / Admin)</button>
+            <button class="user-dropdown-item danger" id="btnMenuSignOut">⎋ Đăng xuất Google</button>
+          </div>
+        </div>
+
+        <div class="settings-wrap" id="settingsWrap">
+          <button class="btn btn-settings-gear" id="btnSettingsMenu" type="button" title="Mở bảng Cài đặt, Hiển thị, Xuất file &amp; Tùy chọn">⚙️ Cài đặt</button>
+          <div class="settings-popover" id="settingsPopover" role="menu" aria-label="Bảng cài đặt G-InverTeX">
+            <div class="settings-pop-head">
+              <span>⚙️ Cài đặt &amp; Công cụ hệ thống</span>
+              <button type="button" class="mini-btn" id="btnCloseSettingsPop" title="Đóng">✕</button>
+            </div>
+
+            <div class="settings-sec">
+              <div class="settings-sec-title">Dự án &amp; Hình mẫu</div>
+              <div class="settings-grid">
+                <button class="btn" id="btnMyProjects" title="Mở danh sách Bài toán của tôi (IndexedDB &amp; Google Drive)">📂 Bài của tôi</button>
+                <button class="btn" id="btnObjects" title="Danh sách &amp; tùy chỉnh đối tượng">📋 Đối tượng</button>
+                <button class="btn" id="btnCompareLive" title="Mở bảng So sánh cạnh &amp; góc trực tiếp">⚖ So sánh</button>
+                <button class="btn" id="btnResetView" title="Đưa góc nhìn về gốc tọa độ">⌖ Về gốc</button>
+                <select id="presetSelect" class="full-span" title="Chọn cấu hình hình học mẫu">
+                  <option value="blank" selected>Bảng trống</option>
+                  <option value="sym_inversion_demo">Mẫu: Nghịch đảo đối xứng (AB.AC)</option>
+                  <option value="inversion_triangle">Mẫu: Nghịch đảo tam giác (ABC)</option>
+                  <option value="euler_circle">Mẫu: Trực tâm &amp; Đường tròn Euler</option>
+                  <option value="excircle_isogonal">Mẫu: Nội tiếp, Bàng tiếp &amp; Mixtilinear</option>
+                  <option value="radical_polar">Mẫu: Trục đẳng phương, Cực &amp; Đối cực</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="settings-sec">
+              <div class="settings-sec-title">Hiển thị &amp; Phong cách vẽ</div>
+              <div class="settings-grid">
+                <button class="btn active" id="btnGrid" title="Bật/tắt lưới chấm giấy nháp">▦ Lưới</button>
+                <button class="btn" id="btnAxes" title="Bật/tắt hệ trục tọa độ Oxy">┼ Trục Oxy</button>
+                <button class="btn active" id="btnLabels" title="Bật/tắt nhãn điểm">🏷 Nhãn</button>
+                <button class="btn active" id="btnSketchMode" title="Bật/tắt nét vẽ tay phác thảo tự nhiên">✎ Nét thô</button>
+                <button class="btn" id="btnDraftingAnim" title="Bật/tắt chế độ mô phỏng vẽ dựng hình bằng thước &amp; compa trên giấy">✍ Dựng hình</button>
+                <button class="btn" id="btnThemeMod" title="Mod màu giao diện &amp; nền vẽ theo mắt người dùng">🎨 Màu hệ thống</button>
+                <button class="btn" id="btnToggleHint" title="Đổi vị trí hoặc ẩn khung hướng dẫn (Trên / Dưới / Ẩn)">💬 Gợi ý</button>
+                <button class="btn full-span" id="btnSwitchUiMode" type="button" title="Chuyển đổi giữa Giao diện Mới (GeoGebra ngang) và Giao diện Cũ (Cột trái)">🧭 Giao diện: Mới (GeoGebra)</button>
+                <button class="btn" id="btnHideTopbar" title="Ẩn thanh trên để mở rộng tối đa vùng vẽ (Phím H)">▲ Ẩn thanh trên</button>
+                <button class="btn" id="btnCustomizeTools" title="Tùy chỉnh ẩn/hiện khu vực công cụ">⚙ Tùy chỉnh nút</button>
+                <button class="btn" id="btnCompactTopbar" style="display:none;" title="Thu gọn thanh">▾ Gọn thanh</button>
+              </div>
+            </div>
+
+            <div class="settings-sec">
+              <div class="settings-sec-title">Xuất mã &amp; Ảnh vector</div>
+              <div class="settings-grid-3">
+                <button class="btn" id="btnExportSvg" title="Tải ảnh vector SVG">SVG</button>
+                <button class="btn" id="btnExportAsy" title="Xuất mã Asymptote (.asy)">Asy</button>
+                <button class="btn" id="btnExportTikz" title="Xuất mã TikZ (có màu sắc)">TikZ</button>
+              </div>
+            </div>
+
+            <div class="settings-sec">
+              <div class="settings-sec-title">Thiết bị &amp; Hướng dẫn</div>
+              <div class="settings-grid">
+                <select id="orientationSelect" title="Chế độ xoay và khóa hướng màn hình">
+                  <option value="auto">📱 Tự động</option>
+                  <option value="landscape">📱 Khóa Ngang</option>
+                  <option value="portrait">📱 Khóa Dọc</option>
+                </select>
+                <button class="btn" id="btnOnboardingTour" title="Mở hướng dẫn tân thủ tương tác">❓ Hướng dẫn</button>
+                <div class="mobile-more-wrap" id="mobileMoreWrap" style="display:none;">
+                  <button class="btn" id="btnMobileMore" title="Thêm tùy chọn">⋯ Thêm</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <aside class="sidebar ggb-toolbar" id="sidebar" role="toolbar" aria-label="Thanh công cụ hình học khoa học kiểu GeoGebra Classic">
+        <!-- 1. Tương tác & Phác thảo -->
+        <div class="ggb-cat" data-cat="move" data-cat-title="1. Tương tác &amp; Phác thảo">
+          <button type="button" class="ggb-cat-btn active" data-cat-btn="move" title="Tương tác &amp; Phác thảo">
+            <span class="ggb-cat-ico">↖</span>
+            <span class="ggb-cat-lbl">1. Tương tác</span>
+            <span class="ggb-caret">▾</span>
+          </button>
+          <div class="ggb-cat-menu" data-cat-menu="move">
+            <div class="ggb-cat-menu-title">1. Tương tác &amp; Phác thảo</div>
+            <div class="tool-grid">
+              <button class="tool-btn active" data-tool="move"><span class="tool-icon">↖</span>Con trỏ (Kéo)</button>
+              <button class="tool-btn" data-tool="smart_sketch"><span class="tool-icon">✎</span>Vẽ tay thông minh</button>
+              <button class="tool-btn" data-tool="free_ink" title="Bút vẽ nháp / ký tự do trên hình (có bút dạ quang &amp; tẩy)"><span class="tool-icon">🖍</span>Bút nháp</button>
+              <button class="tool-btn" data-tool="move_component" title="Kéo di chuyển toàn bộ một cụm hình liên thông mà không ảnh hưởng các điểm độc lập khác"><span class="tool-icon">✥</span>Dời cụm hình</button>
+              <button class="tool-btn" data-tool="bind_point" title="Gán điểm tự do A chạy theo tính chất của 1 điểm dựng sẵn (H, I, O...) hoặc gỡ ràng buộc"><span class="tool-icon">🔗</span>Gán tính chất điểm</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Điểm & Giao điểm -->
+        <div class="ggb-cat" data-cat="point" data-cat-title="2. Điểm &amp; Giao điểm">
+          <button type="button" class="ggb-cat-btn" data-cat-btn="point" title="Điểm, Giao điểm, Trung điểm &amp; Hình chiếu">
+            <span class="ggb-cat-ico">●</span>
+            <span class="ggb-cat-lbl">2. Điểm</span>
+            <span class="ggb-caret">▾</span>
+          </button>
+          <div class="ggb-cat-menu" data-cat-menu="point">
+            <div class="ggb-cat-menu-title">2. Điểm &amp; Giao điểm</div>
+            <div class="tool-grid">
+              <button class="tool-btn" data-tool="point"><span class="tool-icon">●</span>Điểm mới</button>
+              <button class="tool-btn" data-tool="intersect"><span class="tool-icon">✕</span>Giao điểm</button>
+              <button class="tool-btn" data-tool="midpoint" title="Bấm đường tròn = Tâm · Bấm đoạn thẳng hoặc 2 điểm = Trung điểm"><span class="tool-icon">•·•</span>Trung điểm / Tâm</button>
+              <button class="tool-btn" data-tool="foot_perp"><span class="tool-icon">⊤</span>Hình chiếu vuông góc</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Đường thẳng & Dựng đường -->
+        <div class="ggb-cat" data-cat="line" data-cat-title="3. Đường thẳng &amp; Dựng đường">
+          <button type="button" class="ggb-cat-btn" data-cat-btn="line" title="Đoạn thẳng, Đường thẳng, Tia, Vuông góc, Song song, Trung trực &amp; Phân giác">
+            <span class="ggb-cat-ico">╱</span>
+            <span class="ggb-cat-lbl">3. Đường thẳng</span>
+            <span class="ggb-caret">▾</span>
+          </button>
+          <div class="ggb-cat-menu" data-cat-menu="line">
+            <div class="ggb-cat-menu-title">3. Đường thẳng &amp; Dựng đường</div>
+            <div class="tool-grid">
+              <div class="ggb-sub-head">Cơ bản</div>
+              <button class="tool-btn" data-tool="segment"><span class="tool-icon">╱</span>Đoạn thẳng</button>
+              <button class="tool-btn" data-tool="line"><span class="tool-icon">⎯</span>Đường thẳng</button>
+              <button class="tool-btn" data-tool="ray"><span class="tool-icon">↗</span>Tia</button>
+              <div class="ggb-sub-head">Đường đặc biệt</div>
+              <button class="tool-btn" data-tool="perp"><span class="tool-icon">⊥</span>Đường vuông góc</button>
+              <button class="tool-btn" data-tool="parallel"><span class="tool-icon">∥</span>Đường song song</button>
+              <button class="tool-btn" data-tool="perp_bisector"><span class="tool-icon">+</span>Đường trung trực</button>
+              <button class="tool-btn" data-tool="angle_bisector"><span class="tool-icon">∠</span>Đường phân giác trong</button>
+              <button class="tool-btn" data-tool="ext_bisector"><span class="tool-icon">⦢</span>Đường phân giác ngoài</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Đa giác & Tia góc động -->
+        <div class="ggb-cat" data-cat="polygon" data-cat-title="4. Đa giác &amp; Góc động">
+          <button type="button" class="ggb-cat-btn" data-cat-btn="polygon" title="Vẽ đa giác, Đa giác đều &amp; Dựng tia theo góc động">
+            <span class="ggb-cat-ico">⬠</span>
+            <span class="ggb-cat-lbl">4. Đa giác</span>
+            <span class="ggb-caret">▾</span>
+          </button>
+          <div class="ggb-cat-menu" data-cat-menu="polygon">
+            <div class="ggb-cat-menu-title">4. Đa giác &amp; Tia góc động</div>
+            <div class="tool-grid">
+              <button class="tool-btn" data-tool="polygon_fill" title="Click các đỉnh rồi bấm lại đỉnh đầu: tự tạo vùng tô màu + các cạnh đoạn thẳng thật"><span class="tool-icon">⬟</span>Vẽ đa giác (tô + cạnh)</button>
+              <button class="tool-btn" data-tool="regular_polygon" title="Chọn 2 đỉnh liên tiếp rồi nhập số cạnh n và hướng"><span class="tool-icon">⬠</span>Đa giác đều</button>
+              <button class="tool-btn" data-tool="angle_ray_expr" title="Chọn điểm A, đỉnh B rồi nhập góc động (vd: 60, goc(A,B,C))"><span class="tool-icon">∡</span>Dựng tia theo góc động</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Đường tròn, Tiếp tuyến & Đẳng phương -->
+        <div class="ggb-cat" data-cat="circle" data-cat-title="5. Đường tròn &amp; Đẳng phương">
+          <button type="button" class="ggb-cat-btn" data-cat-btn="circle" title="Đường tròn, Tiếp tuyến, Trục &amp; Tâm đẳng phương">
+            <span class="ggb-cat-ico">◯</span>
+            <span class="ggb-cat-lbl">5. Đường tròn</span>
+            <span class="ggb-caret">▾</span>
+          </button>
+          <div class="ggb-cat-menu" data-cat-menu="circle">
+            <div class="ggb-cat-menu-title">5. Đường tròn &amp; Đẳng phương</div>
+            <div class="tool-grid">
+              <button class="tool-btn" data-tool="circle_cp"><span class="tool-icon">◯</span>Đường tròn (Tâm - Điểm)</button>
+              <button class="tool-btn" data-tool="circle_diam"><span class="tool-icon">⊘</span>Đường tròn đường kính</button>
+              <button class="tool-btn" data-tool="circle_radius_expr" title="Chọn tâm O rồi nhập bán kính số, biểu thức AB, hoặc chọn đoạn thẳng"><span class="tool-icon">◉</span>Đường tròn (Bán kính động)</button>
+              <button class="tool-btn" data-tool="tangents"><span class="tool-icon">◒</span>Tiếp tuyến từ điểm</button>
+              <button class="tool-btn" data-tool="common_tangents"><span class="tool-icon">⏣</span>Tiếp tuyến chung 2 đường tròn</button>
+              <div class="ggb-sub-head">Đẳng phương</div>
+              <button class="tool-btn" data-tool="radical_axis"><span class="tool-icon">∣</span>Trục đẳng phương</button>
+              <button class="tool-btn" data-tool="radical_center"><span class="tool-icon">❖</span>Tâm đẳng phương</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Tam giác & Hình học Xạ ảnh -->
+        <div class="ggb-cat" data-cat="triangle" data-cat-title="6. Tam giác &amp; Xạ ảnh">
+          <button type="button" class="ggb-cat-btn" data-cat-btn="triangle" title="Đường tròn &amp; Tâm Tam giác, Cực - Đối cực, Điều hòa &amp; Liên hợp">
+            <span class="ggb-cat-ico">◎</span>
+            <span class="ggb-cat-lbl">6. Tam giác &amp; Xạ ảnh</span>
+            <span class="ggb-caret">▾</span>
+          </button>
+          <div class="ggb-cat-menu" data-cat-menu="triangle">
+            <div class="ggb-cat-menu-title">6. Tam giác &amp; Hình học Xạ ảnh</div>
+            <div class="tool-grid">
+              <div class="ggb-sub-head">Đường tròn tam giác</div>
+              <button class="tool-btn" data-tool="circumcircle"><span class="tool-icon">◯</span>Đường tròn ngoại tiếp</button>
+              <button class="tool-btn" data-tool="incircle"><span class="tool-icon">◎</span>Đường tròn nội tiếp</button>
+              <button class="tool-btn" data-tool="excircle"><span class="tool-icon">⊙</span>Đường tròn bàng tiếp</button>
+              <button class="tool-btn" data-tool="euler_circle"><span class="tool-icon">Ⓨ</span>Đường tròn Euler (9 điểm)</button>
+              <button class="tool-btn" data-tool="mixtilinear_in"><span class="tool-icon">Ⓜ</span>Mixtilinear nội tiếp</button>
+              <div class="ggb-sub-head">Các tâm đặc biệt</div>
+              <button class="tool-btn" data-tool="circumcenter"><span class="tool-icon">O</span>Tâm ngoại tiếp (O)</button>
+              <button class="tool-btn" data-tool="incenter"><span class="tool-icon">I</span>Tâm nội tiếp (I)</button>
+              <button class="tool-btn" data-tool="excenter"><span class="tool-icon">Iₐ</span>Tâm bàng tiếp (Iₐ)</button>
+              <button class="tool-btn" data-tool="orthocenter"><span class="tool-icon">H</span>Trực tâm (H)</button>
+              <button class="tool-btn" data-tool="centroid"><span class="tool-icon">G</span>Trọng tâm (G)</button>
+              <button class="tool-btn" data-tool="lemoine"><span class="tool-icon">K</span>Điểm Lemoine (K)</button>
+              <button class="tool-btn" data-tool="euler_center"><span class="tool-icon">N</span>Tâm Euler (N)</button>
+              <div class="ggb-sub-head">Xạ ảnh &amp; Liên hợp</div>
+              <button class="tool-btn" data-tool="polar"><span class="tool-icon">⊶</span>Đường đối cực</button>
+              <button class="tool-btn" data-tool="pole"><span class="tool-icon">⊷</span>Cực của đường thẳng d</button>
+              <button class="tool-btn" data-tool="harmonic_conj"><span class="tool-icon">÷</span>Liên hợp điều hòa (A,B;C,D)</button>
+              <button class="tool-btn" data-tool="symmedian"><span class="tool-icon">⟋</span>Đường đối trung</button>
+              <button class="tool-btn" data-tool="isogonal_conj"><span class="tool-icon">★</span>Liên hợp đẳng giác</button>
+              <button class="tool-btn" data-tool="isotomic_conj"><span class="tool-icon">☆</span>Liên hợp đẳng cự</button>
+              <button class="tool-btn" data-tool="simson_line"><span class="tool-icon">⟍</span>Đường thẳng Simson</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7. Phép biến hình Olympiad -->
+        <div class="ggb-cat" data-cat="transform" data-cat-title="7. Phép biến hình Olympiad">
+          <button type="button" class="ggb-cat-btn" data-cat-btn="transform" title="Đối xứng, Quay, Tịnh tiến, Vị tự, Vị tự quay &amp; Nghịch đảo">
+            <span class="ggb-cat-ico">↻</span>
+            <span class="ggb-cat-lbl">7. Biến hình</span>
+            <span class="ggb-caret">▾</span>
+          </button>
+          <div class="ggb-cat-menu" data-cat-menu="transform">
+            <div class="ggb-cat-menu-title">7. Phép biến hình Olympiad</div>
+            <div class="tool-grid">
+              <div class="ggb-sub-head">Dời hình &amp; Đồng dạng</div>
+              <button class="tool-btn" data-tool="reflect_line"><span class="tool-icon">⧎</span>Đối xứng trục</button>
+              <button class="tool-btn" data-tool="reflect_point"><span class="tool-icon">⤨</span>Đối xứng tâm</button>
+              <button class="tool-btn" data-tool="rotate_shape" title="Phép quay: Chọn đối tượng, chọn tâm O rồi nhập góc quay động"><span class="tool-icon">⟳</span>Phép quay (O, θ)</button>
+              <button class="tool-btn" data-tool="translate_vec"><span class="tool-icon">➔</span>Phép tịnh tiến (A→B)</button>
+              <button class="tool-btn" data-tool="homothety"><span class="tool-icon">⤧</span>Phép vị tự (O→k)</button>
+              <button class="tool-btn" data-tool="spiral_sim"><span class="tool-icon">↻</span>Vị tự quay (O→k,θ)</button>
+              <button class="tool-btn" data-tool="homothety_centers"><span class="tool-icon">⁘</span>Tâm vị tự 2 đường tròn</button>
+              <button class="tool-btn" data-tool="miquel_spiral_center"><span class="tool-icon">⊛</span>Tâm vị tự quay (Miquel)</button>
+              <div class="ggb-sub-head">Nghịch đảo</div>
+              <button class="tool-btn" data-tool="inversion"><span class="tool-icon">◎</span>Nghịch đảo (O → k → Chọn)</button>
+              <button class="tool-btn" data-tool="sym_inversion"><span class="tool-icon">◈</span>Nghịch đảo đối xứng (O→k→d)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 8. Đo đạc, Quỹ tích & Ghi chú -->
+        <div class="ggb-cat" data-cat="measure" data-cat-title="8. Đo đạc, Quỹ tích &amp; Ghi chú">
+          <button type="button" class="ggb-cat-btn" data-cat-btn="measure" title="Đo cạnh, Đo góc, So sánh, Quỹ tích, Chữ/LaTeX &amp; Chèn ảnh">
+            <span class="ggb-cat-ico">📏</span>
+            <span class="ggb-cat-lbl">8. Đo &amp; Ghi chú</span>
+            <span class="ggb-caret">▾</span>
+          </button>
+          <div class="ggb-cat-menu" data-cat-menu="measure">
+            <div class="ggb-cat-menu-title">8. Đo đạc, Quỹ tích &amp; Ghi chú</div>
+            <div class="tool-grid">
+              <button class="tool-btn" data-tool="measure_dist"><span class="tool-icon">📏</span>Đo độ dài cạnh</button>
+              <button class="tool-btn" data-tool="measure_angle"><span class="tool-icon">∠</span>Đo góc</button>
+              <button class="tool-btn" data-tool="cmp_dist"><span class="tool-icon">⚖</span>So sánh cạnh</button>
+              <button class="tool-btn" data-tool="cmp_angle"><span class="tool-icon">⦠</span>So sánh góc</button>
+              <button class="tool-btn" data-tool="locus" title="Quỹ tích: Chọn điểm phụ thuộc P, chọn 1 hoặc nhiều điểm di chuyển rồi nhấn Enter"><span class="tool-icon">〰</span>Quỹ tích (1/nhiều điểm + Enter)</button>
+              <div class="ggb-sub-head">Chú thích đề bài</div>
+              <button class="tool-btn" data-tool="canvas_text" title="Bấm lên hình để thêm hộp Văn bản thường hoặc Công thức LaTeX"><span class="tool-icon">𝐓</span>Chữ / LaTeX</button>
+              <button class="tool-btn" id="btnInsertImageTool" type="button" title="Chèn ảnh đề bài (hoặc dán trực tiếp Ctrl+V / kéo thả ảnh vào hình)"><span class="tool-icon">🖼</span>Chèn ảnh đề bài</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 9. Quản lý & Công cụ riêng (Macro) -->
+        <div class="ggb-cat" data-cat="manage" data-cat-title="9. Quản lý &amp; Macro">
+          <button type="button" class="ggb-cat-btn" data-cat-btn="manage" title="Ẩn/hiện, Đổi tên, Xóa &amp; Công cụ riêng (Macro)">
+            <span class="ggb-cat-ico">👁</span>
+            <span class="ggb-cat-lbl">9. Quản lý &amp; Macro</span>
+            <span class="ggb-caret">▾</span>
+          </button>
+          <div class="ggb-cat-menu" data-cat-menu="manage">
+            <div class="ggb-cat-menu-title">9. Quản lý đối tượng &amp; Macro</div>
+            <div class="tool-grid">
+              <button class="tool-btn" data-tool="toggle_vis" title="Click hình để ẩn/hiện (hiển thị mờ các hình đang bị ẩn)"><span class="tool-icon">👁</span>Ẩn/hiện hình</button>
+              <button class="tool-btn" data-tool="toggle_label" title="Click đối tượng để ẩn hoặc hiện nhãn tên"><span class="tool-icon">🏷</span>Ẩn/hiện tên</button>
+              <button class="tool-btn" data-tool="rename_obj" title="Click đối tượng để đổi tên nhãn"><span class="tool-icon">Aa</span>Đổi tên</button>
+              <button class="tool-btn" data-tool="delete"><span class="tool-icon">⌫</span>Xóa hình</button>
+              <div class="ggb-sub-head">Công cụ tùy biến</div>
+              <button class="tool-btn" id="btnCreateMacro" type="button" title="Đóng gói một chuỗi dựng hình thành công cụ riêng kiểu GeoGebra"><span class="tool-icon">✨</span>+ Tạo công cụ mới (Macro)</button>
+              <button class="tool-btn" id="btnSidebarCustomize" type="button" title="Tự do ẩn/hiện, đổi thứ tự nhóm &amp; ghim công cụ yêu thích"><span class="tool-icon">⚙</span>Tùy chỉnh thanh công cụ</button>
+            </div>
+            <div class="tool-grid" id="customMacroGrid" style="margin-top:6px;"></div>
+          </div>
+        </div>
+
+        <!-- Khu vực công cụ ghim nhanh 1 chạm (⭐) -->
+        <div class="ggb-pinned-slot" id="ggbPinnedSlot" aria-label="Công cụ yêu thích đã ghim"></div>
+
+        <div class="param-box" id="homothetyBox">
+            <div class="param-row">
+              <label for="homothetyK">Tỉ số k:</label>
+              <input type="number" id="homothetyK" value="0.5" step="0.25" />
+            </div>
+            <div style="font-size:11px; color: var(--muted);">Hỗ trợ k dương/âm (vd: -0.5, 2)</div>
+          </div>
+
+          <div class="param-box" id="spiralBox">
+            <div class="param-row">
+              <label for="spiralK">Tỉ số k:</label>
+              <input type="number" id="spiralK" value="1.2" step="0.1" />
+            </div>
+            <div class="param-row">
+              <label for="spiralAngle">Góc (°):</label>
+              <input type="number" id="spiralAngle" value="45" step="5" />
+            </div>
+          </div>
+        <div class="ggb-toolbar-spacer"></div>
+        <div class="ggb-active-pill" id="ggbActiveToolPill" title="Công cụ đang được chọn">
+          <span class="dot"></span>
+          <span id="ggbActiveToolName">Con trỏ (Kéo)</span>
+        </div>
+        <button type="button" class="ggb-quick-cust-btn" id="btnToolbarQuickCust" title="Tự do tùy chỉnh thanh công cụ (ẩn/hiện, đổi thứ tự, ghim ⭐)">⚙</button>
+      </aside>
+
+      <div class="sidebar-resize-handle" id="sidebarResizeHandle" title="Kéo để thay đổi độ rộng bảng công cụ"></div>
+      <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+      <div class="stage-row" id="stageRow">
+      <main class="stage" id="stage">
+        <div class="stage-overlay-top">
+          <div class="hint-pill" id="hintPill">Bảng trống — Chọn ✎ Vẽ tay để phác thảo hoặc ↖ Con trỏ để kéo điểm &amp; khung</div>
+          <button type="button" class="cancel-step-btn" id="btnCancelStep" title="Hủy bước đang chọn (Esc)">✕ Hủy bước</button>
+          <button type="button" class="cancel-step-btn" id="btnBulkDelete" title="Xóa hàng loạt các đối tượng đã khoanh vùng (Delete/Backspace)">🗑 Xóa đã chọn</button>
+          <button type="button" class="cancel-step-btn" id="btnConfirmLocus" style="background:#dcfce7;color:#15803d;border-color:#86efac;" title="Xác nhận vẽ quỹ tích (Enter)">✓ Vẽ quỹ tích (Enter)</button>
+          <div class="session-bar" id="sessionBar">
+            <span id="sessionLabel">Đang nghịch đảo</span>
+            <button class="session-done-btn" id="btnFinishSession">Xong (Esc)</button>
+          </div>
+        </div>
+        <canvas id="geoCanvas"></canvas>
+        <div class="canvas-overlay-layer" id="canvasOverlayLayer"></div>
+        <div class="ink-bar" id="inkBar" role="toolbar" aria-label="Công cụ bút nháp">
+          <button type="button" class="ink-dot active" data-ink-col="#ef4444" style="background:#ef4444;" title="Đỏ"></button>
+          <button type="button" class="ink-dot" data-ink-col="#2563eb" style="background:#2563eb;" title="Xanh dương"></button>
+          <button type="button" class="ink-dot" data-ink-col="#16a34a" style="background:#16a34a;" title="Xanh lá"></button>
+          <button type="button" class="ink-dot" data-ink-col="#eab308" style="background:#eab308;" title="Dạ quang vàng"></button>
+          <button type="button" class="ink-dot" data-ink-col="#1c1917" style="background:#1c1917;" title="Đen"></button>
+          <input type="range" id="inkSizeSlider" min="1" max="16" value="3" style="width:64px;" title="Độ dày nét nháp" />
+          <button type="button" class="mini-btn" id="btnInkHighlighter" title="Bật/tắt chế độ bút dạ quang mờ">🖍 Dạ quang</button>
+          <button type="button" class="mini-btn" id="btnInkUndo" title="Hoàn tác nét nháp cuối">↶</button>
+          <button type="button" class="mini-btn" id="btnInkClear" style="color:#b91c1c;" title="Xóa toàn bộ nét nháp">Xóa nháp</button>
+        </div>
+        <div class="style-popover" id="stylePopover" role="dialog" aria-label="Tùy chỉnh đối tượng">
+          <div class="pop-head">
+            <input type="text" id="popNameInput" class="pop-name-input" placeholder="Tên (vd: A_{1})" />
+            <button class="mini-btn" id="popCloseBtn" title="Đóng">✕</button>
+          </div>
+          <div class="pop-swatches" id="popSwatches"></div>
+          <div class="pop-dashes" id="popDashes"></div>
+          <div id="popOpacityRow" style="display:none; align-items:center; gap:6px; padding:4px 2px; font-size:11.5px;">
+            <label for="popOpacitySlider">Độ mờ:</label>
+            <input type="range" id="popOpacitySlider" min="5" max="85" step="5" value="22" style="flex:1;" />
+            <span id="popOpacityVal">22%</span>
+          </div>
+          <div class="pop-foot">
+            <button class="pop-act-btn" id="popToggleLabel">🏷 Tên</button>
+            <button class="pop-act-btn" id="popHideObj">👁 Ẩn</button>
+            <button class="pop-act-btn danger" id="popDelObj">⌫ Xóa</button>
+          </div>
+        </div>
+        <div class="compare-panel" id="comparePanel" role="region" aria-label="Bảng so sánh cạnh và góc trực tiếp">
+          <div class="compare-head">
+            <span>⚖ So sánh Cạnh &amp; Góc Live</span>
+            <button class="mini-btn" id="btnCloseComparePanel" title="Đóng bảng so sánh">✕</button>
+          </div>
+          <div class="compare-actions">
+            <button class="mini-btn" id="btnAddCmpDist">+ So sánh 2 cạnh</button>
+            <button class="mini-btn" id="btnAddCmpAngle">+ So sánh 2 góc</button>
+            <button class="mini-btn" id="btnClearCmps" style="margin-left:auto;">Xóa hết</button>
+          </div>
+          <div class="compare-list" id="compareList">
+            <div style="font-size:12px; color:var(--muted); text-align:center; padding:10px 4px;">
+              Bấm <strong>+ So sánh 2 cạnh</strong> hoặc <strong>+ So sánh 2 góc</strong> rồi chọn trực tiếp trên hình để kiểm chứng bất biến live.
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="drawer hidden" id="drawer">
+        <div class="drawer-header">
+          <span>Đối tượng (<span id="objCount">0</span>)</span>
+          <button class="mini-btn" id="btnCloseDrawer" title="Đóng">✕</button>
+        </div>
+        <div class="obj-list" id="objList"></div>
+      </aside>
+      </div>
+    </div>
+
+    <footer class="statusbar">
+      <div class="status-group">
+        <span><span class="fps-dot" id="fpsDot"></span><span id="fpsStatus">30fps · Idle</span></span>
+        <span class="fps-ctrl" title="Tăng/giảm giới hạn FPS hiển thị Canvas">
+          <button type="button" class="fps-step-btn" id="btnFpsDown" aria-label="Giảm FPS">−</button>
+          <select id="fpsSelect" class="fps-select" aria-label="Chọn mức FPS">
+            <option value="15">15 fps</option>
+            <option value="24">24 fps</option>
+            <option value="30" selected>30 fps</option>
+            <option value="45">45 fps</option>
+            <option value="60">60 fps</option>
+            <option value="90">90 fps</option>
+            <option value="120">120 fps</option>
+            <option value="144">144 fps</option>
+            <option value="165">165 fps</option>
+          </select>
+          <button type="button" class="fps-step-btn" id="btnFpsUp" aria-label="Tăng FPS">+</button>
+          <button type="button" class="fps-step-btn" id="btnPerfSliders" title="Mở thanh trượt FPS &amp; Số frame tính toán">🎚</button>
+        </span>
+        <span id="coordReadout">(0.00, 0.00)</span>
+      </div>
+      <div class="status-group">
+        <span id="zoomReadout">Zoom: 100%</span>
+        <span class="desktop-only">Chụm 2 ngón / Cuộn để Zoom · Chuột phải kéo để Khoanh chọn · Bắt dính giao điểm tự động</span>
+      </div>
+    </footer>
+
+    <nav class="mobile-dock" id="mobileDock" aria-label="Thao tác nhanh điện thoại">
+      <button class="dock-btn active" id="mobMove"><span class="dock-ico">↖</span><span>Kéo</span></button>
+      <button class="dock-btn" id="mobSketch"><span class="dock-ico">✎</span><span>Vẽ tay</span></button>
+      <button class="dock-btn" id="mobUndo" disabled><span class="dock-ico">↶</span><span>Undo</span></button>
+      <button class="dock-btn" id="mobTools"><span class="dock-ico">☰</span><span>Công cụ</span></button>
+      <button class="dock-btn" id="mobCompare"><span class="dock-ico">⚖</span><span>So sánh</span></button>
+      <button class="dock-btn" id="mobReset"><span class="dock-ico">⌖</span><span>Gốc</span></button>
+    </nav>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="modalTitle">Thông báo</span>
+        <button class="mini-btn" id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <!-- Olympiad LaTeX & PDF Studio -->
+  <div class="studio-backdrop" id="studioBackdrop">
+    <div class="studio-modal">
+      <div class="studio-head">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong>📄 Trình bày LaTeX &amp; Xuất PDF</strong>
+          <input type="text" id="latexTitleInput" value="Bài toán Hình học Olympiad" style="width:220px; cursor:text;" />
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn active" id="btnNaturalType" title="Tự động đổi live >=, <=, !=, =>, <=>, ->, +-, AB/AC và lệnh tắt khi đang gõ">✨ Gõ tự nhiên</button>
+          <button class="btn" id="btnCopyTex">📋 Copy .tex</button>
+          <button class="btn" id="btnDownloadTex">⬇ Tải .tex</button>
+          <button class="btn primary" id="btnExportPdf">🖨 Xuất PDF</button>
+          <button class="mini-btn" id="btnCloseStudio" title="Đóng">✕</button>
+        </div>
+      </div>
+
+      <div class="studio-mob-switch" id="studioMobSwitch">
+        <button type="button" class="btn primary" id="btnStudioMobEditor">✍ Soạn thảo</button>
+        <button type="button" class="btn" id="btnStudioMobPreview">👁 Xem trước PDF</button>
+      </div>
+      <div class="studio-body mob-view-editor" id="studioBody">
+        <div class="studio-editor-pane">
+          <div class="latex-tabs" id="latexTabs">
+            <button type="button" class="ltab-btn active" data-ltab="geom">Hình học</button>
+            <button type="button" class="ltab-btn" data-ltab="nt">Số học</button>
+            <button type="button" class="ltab-btn" data-ltab="calc">Giải tích &amp; ĐS</button>
+            <button type="button" class="mini-btn" id="btnLatexInsMeasure" style="margin-left:auto;" title="Chèn các số đo cạnh &amp; góc hiện có trên hình vào bài làm">📏 Chèn số đo</button>
+            <button type="button" class="mini-btn" id="btnLatexTplProblem" title="Chèn khung Đề bài &amp; Lời giải chuẩn Olympiad">📝 Khung Đề/Giải</button>
+          </div>
+
+          <div class="latex-toolbar" id="latexToolbar">
+            <div class="latex-tab-panel active" data-ltab-panel="geom">
+              <button type="button" class="sym-btn" id="btnWrapBar" title="Bôi đen đoạn chữ để bọc độ dài đại số (hoặc bấm bật rồi bôi đen)">‾AB Độ dài ĐS</button>
+              <button type="button" class="sym-btn" id="btnWrapVec" title="Bôi đen đoạn chữ để bọc vectơ (hoặc bấm bật rồi bôi đen)">→AB Vectơ</button>
+              <button type="button" class="sym-btn" id="btnWrapHat" title="Bôi đen đoạn chữ để bọc mũ góc">∠ Mũ góc</button>
+              <button type="button" class="sym-btn" data-ins="/tg ">△ /tg</button>
+              <button type="button" class="sym-btn" data-ins=" /dd ">∼ /dd</button>
+              <button type="button" class="sym-btn" data-ins=" /ss ">∥ /ss</button>
+              <button type="button" class="sym-btn" data-ins=" /vg ">⊥ /vg</button>
+              <button type="button" class="sym-btn" data-ins="/pt_{P/(O)}">𝒫 Phương tích</button>
+              <button type="button" class="sym-btn" data-ins="AB/AC">a/b Tỉ số</button>
+              <button type="button" class="sym-btn" data-ins=" \Rightarrow ">⇒</button>
+              <button type="button" class="sym-btn" data-ins=" \Leftrightarrow ">⇔</button>
+              <button type="button" class="sym-btn" data-ins=" \in ">∈</button>
+              <button type="button" class="sym-btn" data-ins=" \cap ">∩</button>
+              <button type="button" class="sym-btn" data-ins="^\circ">°</button>
+            </div>
+
+            <div class="latex-tab-panel" data-ltab-panel="nt">
+              <button type="button" class="sym-btn" data-ins=" /ch ">∣ /ch</button>
+              <button type="button" class="sym-btn" data-ins=" /kch ">∤ /kch</button>
+              <button type="button" class="sym-btn" data-ins=" \equiv  \pmod{p}">≡ (mod)</button>
+              <button type="button" class="sym-btn" data-ins="v_{p}(n)">vₚ(n)</button>
+              <button type="button" class="sym-btn" data-ins="\gcd(a, b)">gcd</button>
+              <button type="button" class="sym-btn" data-ins="\operatorname{lcm}(a, b)">lcm</button>
+              <button type="button" class="sym-btn" data-ins="\binom{n}{k}">C(n,k)</button>
+              <button type="button" class="sym-btn" data-ins="\lfloor x \rfloor">⌊x⌋</button>
+              <button type="button" class="sym-btn" data-ins="\lceil x \rceil">⌈x⌉</button>
+              <button type="button" class="sym-btn" data-ins="\mathbb{N}">ℕ</button>
+              <button type="button" class="sym-btn" data-ins="\mathbb{Z}">ℤ</button>
+              <button type="button" class="sym-btn" data-ins="\mathbb{Q}">ℚ</button>
+              <button type="button" class="sym-btn" data-ins="\mathbb{R}">ℝ</button>
+              <button type="button" class="sym-btn" data-ins="\mathbb{C}">ℂ</button>
+              <button type="button" class="sym-btn" data-ins="\forall ">∀</button>
+              <button type="button" class="sym-btn" data-ins="\exists ">∃</button>
+              <button type="button" class="sym-btn" data-ins=" \subset ">⊂</button>
+            </div>
+
+            <div class="latex-tab-panel" data-ltab-panel="calc">
+              <button type="button" class="sym-btn" id="btnWrapSqrt" title="Bôi đen đoạn chữ để bọc căn bậc hai (hoặc bấm bật rồi bôi đen)">√ Căn bậc 2</button>
+              <button type="button" class="sym-btn" data-ins="\sqrt[n]{x}">ⁿ√ Căn bậc n</button>
+              <button type="button" class="sym-btn" data-ins="/lim ">lim /lim</button>
+              <button type="button" class="sym-btn" data-ins="/tp ">∫ /tp</button>
+              <button type="button" class="sym-btn" data-ins="/sum ">∑ /sum</button>
+              <button type="button" class="sym-btn" data-ins="/prod ">∏ /prod</button>
+              <button type="button" class="sym-btn" data-ins="\partial ">∂ Đạo hàm</button>
+              <button type="button" class="sym-btn" data-ins="\infty">∞</button>
+              <button type="button" class="sym-btn" data-ins=" \le ">≤</button>
+              <button type="button" class="sym-btn" data-ins=" \ge ">≥</button>
+              <button type="button" class="sym-btn" data-ins=" \neq ">≠</button>
+              <button type="button" class="sym-btn" data-ins=" \approx ">≈</button>
+              <button type="button" class="sym-btn" data-ins=" \pm ">±</button>
+              <button type="button" class="sym-btn" data-ins="$$\begin{cases} x + y = 1 \\ x - y = 0 \end{cases}$$">{ Hệ PT</button>
+            </div>
+          </div>
+
+          <div style="font-size:11.5px; color:var(--muted);">
+            Gõ công thức giữa <code>$ ... $</code> hoặc <code>$$ ... $$</code>. Lệnh tắt: <code>/tg /dd /ss /vg /ch /kch /mod /lim /tp /sum /prod /can</code> · Bôi đen để bọc <code>\overline</code>, <code>\overrightarrow</code>, <code>\widehat</code>, <code>\sqrt</code>.
+          </div>
+          <textarea class="latex-textarea" id="latexEditor"></textarea>
+        </div>
+
+        <div class="studio-preview-pane">
+          <div class="preview-controls">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <label for="latexLayoutSelect"><strong>Bố cục:</strong></label>
+              <select id="latexLayoutSelect">
+                <option value="right">Hình bên phải · Chữ bên trái</option>
+                <option value="top">Hình ở trên · Chữ ở dưới</option>
+                <option value="text">Chỉ văn bản (Số học / Giải tích)</option>
+              </select>
+            </div>
+            <div id="latexFigScaleWrap" style="display:flex; gap:6px; align-items:center;">
+              <label for="latexFigScale">Cỡ hình:</label>
+              <input type="range" id="latexFigScale" min="30" max="65" value="42" style="width:90px;" />
+              <span id="latexFigScaleVal">42%</span>
+              <button type="button" class="mini-btn" id="btnPickCropRegion" title="Kéo khung chữ nhật trên hình để chỉ xuất vùng mong muốn">✂ Chọn vùng hình</button>
+              <button type="button" class="mini-btn" id="btnClearCropRegion" style="display:none; color:#b91c1c;" title="Xuất lại toàn bộ khung hình">✕ Bỏ cắt</button>
+            </div>
+          </div>
+          <div class="latex-sheet" id="latexPreviewSheet"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- === v9 MODALS: BÀI TOÁN CỦA TÔI, CÀI ĐẶT GOOGLE DRIVE, XUNG ĐỘT & HỘP THOẠI === -->
+  <input type="file" id="importProjectInput" accept=".json,.olympiad.json" style="display:none;" />
+  <input type="file" id="insertImageInput" accept="image/*" style="display:none;" />
+
+  <div class="dgs-modal-backdrop" id="projectsModal" role="dialog" aria-modal="true" aria-label="Bài toán của tôi">
+    <div class="dgs-modal-card">
+      <div class="dgs-modal-header">
+        <div class="dgs-modal-title">📂 Bài toán của tôi <span class="loc-badge local" id="projectsStorageBadge">Chế độ Cục bộ (IndexedDB)</span></div>
+        <button class="btn" id="btnCloseProjectsModal">✕ Đóng</button>
+      </div>
+      <div class="dgs-modal-body">
+        <div class="proj-toolbar">
+          <button class="btn primary" id="btnNewProject">+ Bài mới</button>
+          <input type="text" class="proj-search" id="projSearchInput" placeholder="Tìm theo tên bài toán..." />
+          <button class="btn" id="btnImportProject">📥 Nhập .olympiad.json</button>
+          <button class="btn" id="btnRefreshDrive" style="display:none;">↻ Làm mới Drive</button>
+          <button class="btn" id="btnOpenSyncSettingsFromModal">⚙ Kết nối Google</button>
+        </div>
+        <div class="proj-grid" id="projectsGrid"></div>
+      </div>
+      <div class="dgs-modal-footer">
+        <span style="margin-right:auto; font-size:12px; color:var(--muted);" id="projectsFooterHint">Mọi thay đổi tự động lưu tức thì vào thiết bị. Nhấn Ctrl+S để lưu ngay.</span>
+        <button class="btn" id="btnExportCurrentProject">📤 Tải bài hiện tại (.olympiad.json)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dgs-modal-backdrop" id="syncSettingsModal" role="dialog" aria-modal="true" aria-label="Cài đặt kết nối Google Drive">
+    <div class="dgs-modal-card compact">
+      <div class="dgs-modal-header">
+        <div class="dgs-modal-title">☁️ Tài khoản Google &amp; Đồng bộ Drive</div>
+        <button class="btn" id="btnCloseSyncSettings">✕</button>
+      </div>
+      <div class="dgs-modal-body">
+        <div class="sync-info-box" id="syncStatusSummary">
+          <strong>Chế độ hiện tại:</strong> Lưu cục bộ (<code>IndexedDB</code>). Mọi bài vẽ và lời giải LaTeX của bạn đều được tự động lưu an toàn trên trình duyệt này.<br />
+          Để bật đồng bộ tự động lên thư mục <strong>G-InverTeX/</strong> trên Google Drive cá nhân, hãy dán <code>GOOGLE_CLIENT_ID</code> từ Google Cloud Console (chỉ xin quyền tối thiểu <code>drive.file</code> &amp; <code>drive.appdata</code>, không máy chủ trung gian).
+        </div>
+        <label class="sync-field-label" for="googleClientIdInput">Google OAuth Client ID (Web application)</label>
+        <input type="text" id="googleClientIdInput" class="sync-text-input" placeholder="1234567890-xxxx.apps.googleusercontent.com" />
+        <div style="font-size:11.5px; color:var(--muted); margin-top:6px;">
+          Mẹo: Khi đưa lên Vercel, bạn có thể dán cố định mã này vào hằng số <code>DEFAULT_GOOGLE_CLIENT_ID</code> ở đầu phần script để người dùng chỉ cần bấm 1 nút Đăng nhập.
+        </div>
+      </div>
+      <div class="dgs-modal-footer">
+        <button class="btn" id="btnClearClientId">Xóa mã tạm</button>
+        <button class="btn" id="btnSaveClientIdOnly">Lưu mã</button>
+        <button class="btn primary" id="btnSaveAndSignIn">Lưu &amp; Đăng nhập Google</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dgs-modal-backdrop" id="conflictModal" role="dialog" aria-modal="true" aria-label="Xung đột phiên bản bài toán">
+    <div class="dgs-modal-card compact">
+      <div class="dgs-modal-header">
+        <div class="dgs-modal-title">⚠ Phát hiện bản mới hơn trên Google Drive</div>
+      </div>
+      <div class="dgs-modal-body">
+        <div style="font-size:13px; color:var(--ink); line-height:1.5;">
+          Bài toán <strong id="conflictProjTitle"></strong> có thay đổi trên cả thiết bị này và Google Drive. Bạn muốn giữ phiên bản nào?
+        </div>
+        <div class="conflict-compare">
+          <div class="conflict-box">
+            <strong>Trên thiết bị này</strong>
+            <div style="margin-top:4px; color:var(--muted);" id="conflictLocalTime"></div>
+          </div>
+          <div class="conflict-box">
+            <strong>Trên Google Drive</strong>
+            <div style="margin-top:4px; color:var(--muted);" id="conflictRemoteTime"></div>
+          </div>
+        </div>
+      </div>
+      <div class="dgs-modal-footer">
+        <button class="btn" id="btnConflictSaveCopy">Lưu thành bản sao mới</button>
+        <button class="btn" id="btnConflictKeepLocal">Giữ bản trên máy (ghi đè Drive)</button>
+        <button class="btn primary" id="btnConflictUseDrive">Lấy bản mới từ Drive</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dgs-modal-backdrop" id="projActionModal" role="dialog" aria-modal="true" aria-label="Xác nhận thao tác">
+    <div class="dgs-modal-card compact">
+      <div class="dgs-modal-header">
+        <div class="dgs-modal-title" id="projActionTitle">Xác nhận</div>
+        <button class="btn" id="btnCancelProjAction">✕</button>
+      </div>
+      <div class="dgs-modal-body">
+        <div id="projActionDesc" style="font-size:13px; color:var(--ink); margin-bottom:10px;"></div>
+        <input type="text" id="projActionInput" class="sync-text-input" style="display:none; font-family:inherit;" />
+      </div>
+      <div class="dgs-modal-footer">
+        <button class="btn" id="btnCancelProjAction2">Hủy</button>
+        <button class="btn primary" id="btnConfirmProjAction">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="mobile-more-menu" id="mobileMoreMenu" role="menu" aria-label="Tùy chọn di động">
+    <div class="mob-menu-label">Tốc độ khung hình (FPS) &amp; Màn hình</div>
+    <div class="mob-menu-row">
+      <button type="button" class="btn" id="mobFpsDown">− FPS</button>
+      <span id="mobFpsReadout" style="font-size:12.5px; font-weight:700;">30 fps</span>
+      <button type="button" class="btn" id="mobFpsUp">+ FPS</button>
+    </div>
+    <div class="mob-menu-row">
+      <button type="button" class="btn" data-mob-ori="auto">📱 Tự động</button>
+      <button type="button" class="btn" data-mob-ori="landscape">📱 Khóa Ngang</button>
+      <button type="button" class="btn" data-mob-ori="portrait">📱 Khóa Dọc</button>
+    </div>
+    <div class="mob-menu-label">Hiển thị &amp; Công cụ</div>
+    <div class="mob-menu-row">
+      <button type="button" class="btn" id="mobActThemeMod">🎨 Mode màu</button>
+      <button type="button" class="btn" id="mobActLoupe">🔍 Kính lúp: Bật</button>
+      <button type="button" class="btn" id="mobActDock">📱 Thanh Dock: Bật</button>
+      <button type="button" class="btn" id="mobActTour">❓ Hướng dẫn</button>
+      <button type="button" class="btn" id="mobActSketch">✎ Nét thô</button>
+      <button type="button" class="btn" id="mobActDraft">✍ Dựng hình</button>
+      <button type="button" class="btn" id="mobActGrid">Lưới</button>
+      <button type="button" class="btn" id="mobActLabels">Nhãn</button>
+      <button type="button" class="btn" id="mobActObjects">Đối tượng</button>
+      <button type="button" class="btn" id="mobActCustomize">⚙ Công cụ</button>
+    </div>
+    <div class="mob-menu-label">Xuất tệp</div>
+    <div class="mob-menu-row">
+      <button type="button" class="btn" id="mobActSvg">SVG</button>
+      <button type="button" class="btn" id="mobActAsy">Asy</button>
+      <button type="button" class="btn" id="mobActTikz">TikZ</button>
+    </div>
+  </div>
+
+  <div class="perf-popover" id="perfPopover" role="dialog" aria-label="Thanh trượt FPS và số frame vẽ">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <strong style="font-size:13px;">⚡ Hiệu năng &amp; Khung hình</strong>
+      <button type="button" class="mini-btn" id="btnClosePerfPopover">✕</button>
+    </div>
+    <div class="perf-row">
+      <div class="perf-row-head">
+        <label for="fpsSlider">Giới hạn FPS hiển thị</label>
+        <span id="fpsSliderVal">30 fps · Cân bằng</span>
+      </div>
+      <input type="range" id="fpsSlider" class="perf-slider" min="10" max="165" step="5" value="30" />
+      <div class="perf-sub">Giảm FPS để tiết kiệm pin điện thoại, tăng lên 60–120 FPS để kéo siêu mượt.</div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-row-head">
+        <label for="frameBudgetSlider">Số frame vẽ / tính toán</label>
+        <span id="frameBudgetVal">Mức 4 (Chuẩn)</span>
+      </div>
+      <input type="range" id="frameBudgetSlider" class="perf-slider" min="1" max="12" step="1" value="4" />
+      <div class="perf-sub">Điều chỉnh số nhịp nội suy vẽ dựng hình và độ mịn cập nhật khi kéo hình nặng.</div>
+    </div>
+    <div class="perf-row">
+      <div class="perf-row-head">
+        <label for="ghostModeSelect">Đường / điểm dự kiến (Ghost)</label>
+      </div>
+      <div style="display:flex; gap:6px; align-items:center;">
+      <select id="ghostModeSelect" style="flex:1; padding:4px 8px; border-radius:6px; border:1px solid var(--border); font-size:12px;">
+        <option value="full" selected>Đầy đủ (Cả đường tròn &amp; Macro)</option>
+        <option value="light">Nhẹ (Chỉ đoạn/đường cơ bản)</option>
+        <option value="off">Tắt (Tối ưu máy yếu)</option>
+      </select>
+      <input type="color" id="ghostColorPicker" value="#1d4ed8" title="Mod màu đường/điểm dự kiến" style="width:28px;height:26px;padding:0;border:none;background:transparent;cursor:pointer;" />
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end;">
+      <button type="button" class="mini-btn" id="btnResetPerf">↺ Mặc định (30 fps · Mức 4)</button>
+    </div>
+  </div>
+
+  <div id="printArea"></div>
+  <div class="toast" id="toast"></div>
+
+  <script src="./js/01-config-math.js"></script>
+  <script src="./js/02-dag-engine.js"></script>
+  <script src="./js/03-renderer-canvas.js"></script>
+  <script src="./js/04-tools-interaction.js"></script>
+  <script src="./js/05-exporters-studio.js"></script>
+  <script src="./js/06-storage-drive.js"></script>
+  <script src="./js/07-features-ui.js"></script>
+</body>
+</html>
