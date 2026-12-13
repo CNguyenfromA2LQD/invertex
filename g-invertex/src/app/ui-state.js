@@ -1,0 +1,37 @@
+// Trạng thái giao diện (công cụ đang dùng, lựa chọn, tuỳ chọn hiển thị…). Không lưu vào file dự án.
+export const uiState = {
+  tool: 'move',
+  selection: [],
+  multiSelected: new Set(),
+  marquee: { active: false, x0: 0, y0: 0, x1: 0, y1: 0 },
+  cropMode: { active: false, dragging: false, x0: 0, y0: 0, x1: 0, y1: 0 },
+  cropRect: null,
+  visDrag: { active: false, x0: 0, y0: 0, x1: 0, y1: 0, moved: false },
+  hoverId: null,
+  snapTarget: null,
+  cursorScreen: { x: 0, y: 0 },
+  cursorActive: false,
+  draggingId: null,
+  isPanning: false,
+  panStartScreen: { x: 0, y: 0 },
+  panStartCam: { cx: 0, cy: 0 },
+  sketching: false,
+  sketchPts: [],
+  sketchTouchedIds: new Set(),
+  activePointers: new Map(),
+  pinchState: null,
+  showGrid: true,
+  showAxes: false,
+  oxy: null, // {originId, dirId, dirKind:'point'|'line', unitMode:'dir'|'world'} — hệ trục do người dùng chọn
+  showLabels: true,
+  sketchStyle: true,
+  draftingAnim: false,
+  activeAnims: new Map(),
+  popoverNodeId: null,
+  moveDownPos: null,
+  moveDidDrag: false,
+  lastPointerType: 'mouse',
+  // Active 3-step Inversion / 4-step Symmetry-Inversion session:
+  // { mode: 'inversion' | 'sym_inversion', step: 'center'|'power'|'axis'|'pick', centerId, exprRaw, ast, exprDepIds, axisId }
+  invSession: null,
+};
