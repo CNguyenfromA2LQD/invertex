@@ -217,10 +217,6 @@ export function __init() {
     document.getElementById('comparePanel').classList.toggle('open');
     renderComparePanel();
   });
-  document.getElementById('mobCompare').addEventListener('click', () => {
-    document.getElementById('comparePanel').classList.toggle('open');
-    renderComparePanel();
-  });
   document.getElementById('btnCloseComparePanel').addEventListener('click', () => {
     document.getElementById('comparePanel').classList.remove('open');
   });

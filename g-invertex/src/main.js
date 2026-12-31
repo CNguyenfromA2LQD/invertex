@@ -31,7 +31,7 @@ import * as m23 from './ui/action-modal.js';
 import * as m24 from './storage/projects-ui.js';
 import * as m25 from './ui/fps-touch.js';
 import * as m26 from './tools/compare.js';
-import * as m27 from './ui/mobile-menu.js';
+import * as m27 from './ui/studio-switch.js';
 import * as m28 from './tools/expr-dialogs.js';
 import * as m29 from './tools/macros.js';
 import * as m30 from './ui/layout-custom.js';
@@ -44,7 +44,7 @@ import * as m36 from './account/roles.js';
 import * as m37 from './ui/dark-mode.js';
 import * as m38 from './tools/locus.js';
 import * as m39 from './ui/perf-wiring.js';
-import * as m40 from './ui/topbar-toolbar.js';
+import * as m40 from './ui/tool-panel.js';
 import * as m41 from './ui/draggable.js';
 import * as m42 from './ui/shortcuts.js';
 import * as m43 from './account/backup.js';
@@ -81,7 +81,7 @@ const modules = [
   ['storage/projects-ui.js', m24],
   ['ui/fps-touch.js', m25],
   ['tools/compare.js', m26],
-  ['ui/mobile-menu.js', m27],
+  ['ui/studio-switch.js', m27],
   ['tools/expr-dialogs.js', m28],
   ['tools/macros.js', m29],
   ['ui/layout-custom.js', m30],
@@ -94,7 +94,7 @@ const modules = [
   ['ui/dark-mode.js', m37],
   ['tools/locus.js', m38],
   ['ui/perf-wiring.js', m39],
-  ['ui/topbar-toolbar.js', m40],
+  ['ui/tool-panel.js', m40],
   ['ui/draggable.js', m41],
   ['ui/shortcuts.js', m42],
   ['account/backup.js', m43],

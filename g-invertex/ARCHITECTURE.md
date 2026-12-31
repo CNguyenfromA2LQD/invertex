@@ -19,7 +19,7 @@
 | `studio/` | Trình soạn LaTeX/PDF |
 | `storage/` | Trạng thái dự án, IndexedDB, tự lưu, Google Drive, đồng bộ, danh sách bài |
 | `account/` | Vai trò ADMIN/PRO, sao lưu theo tài khoản |
-| `ui/` | Thanh công cụ, cài đặt, phím tắt, giao diện tối, tuỳ biến bố cục, cửa sổ kéo được… |
+| `ui/` | `tool-panel.js` (điều hướng, bảng công cụ, bảng Cài đặt), `toolbox.js` (ẩn/ghim/thứ tự công cụ, thanh nhanh), `icons.js`, `controls.js`, phím tắt, giao diện tối, cửa sổ kéo được… |
 
 ## Quy ước bắt buộc
 
@@ -32,11 +32,18 @@
 7. **Số phiên bản chỉ ở `core/config.js` (`APP_VERSION`).** Mỗi bản phát hành ghi một mục vào CHANGELOG.md.
 8. **Sửa lỗi kèm kiểm thử.** Thêm một test trong `tests/` tái hiện lỗi: đỏ trước khi sửa, xanh sau khi sửa.
 
+## Giao diện
+
+- `styles.css` chia 5 mục: biến, khung trang, vùng vẽ, thành phần dùng chung, nội dung. Đổi màu / cỡ chữ / bo góc thì sửa **biến** ở mục 1; Sáng và Tối chỉ khác nhau ở khối biến.
+- Chỉ có một thanh điều hướng (`.rail`): cột trái trên máy tính, thanh dưới trên điện thoại (từ 780px trở xuống).
+- Thêm công cụ mới: thêm một nút `.tool-btn` trong `#toolCats` (index.html) và một icon cùng mã trong `ui/icons.js`. Kiểm thử `layout.spec.js` báo đỏ nếu thiếu icon hoặc tên.
+- Icon chung nằm trong `<svg class="sprite">` ở index.html, gọi bằng `icon('tên')`. Không dùng emoji làm icon.
+
 ## Gỡ lỗi
 
 `window.__gx.<tên>` tra trực tiếp mọi thứ được export (vd. `__gx.engine.nodes`, `__gx.uiState.tool`). Kiểm thử dùng đúng cửa này (`tests/helpers.js`).
 
-## Việc còn lại (chưa làm ở v16)
+## Việc còn lại (chưa làm)
 
 - `tools/interaction.js` (~1.450 dòng) và `core/engine.js` (`evaluateNode` là một `switch` lớn) nên tách tiếp theo nhóm công cụ.
-- `styles.css` còn khoảng 160 `!important` và JS còn nhiều chỗ gán `style` trực tiếp; nên chuyển dần sang class.
+- Hộp thoại trong JS còn nhiều chỗ gán `style="…"` trực tiếp; nên chuyển dần sang class.

@@ -1,3 +1,4 @@
+import { MACRO_ICON, icon } from '../ui/icons.js';
 import { escapeHtml } from '../app/dom.js';
 import { engine, scheduler } from '../app/context.js';
 import { uiState } from '../app/ui-state.js';
@@ -172,15 +173,16 @@ export function renderCustomMacrosUI() {
   const grid = document.getElementById('customMacroGrid');
   if (!grid) return;
   if (!customMacros.length) {
-    grid.innerHTML = '<div style="grid-column:1/-1; font-size:var(--fs-xs); color:var(--muted); padding:2px 4px;">Chưa có công cụ tự tạo nào.</div>';
+    grid.innerHTML = '';
     return;
   }
   grid.innerHTML = customMacros.map((m) => {
     const safe = m.name.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     const toolId = 'macro:' + m.id;
-    return `<div style="grid-column:1/-1; display:flex; gap:4px; align-items:center;">
-      <button class="tool-btn ${uiState.tool === toolId ? 'active' : ''}" data-tool="${toolId}" style="flex:1; justify-content:flex-start;" title="Inputs: ${m.inputs.map((i) => i.label).join(', ')}"><span class="tool-icon">⚙</span>${safe}</button>
-      <button type="button" class="mini-btn" data-del-macro="${m.id}" title="Xóa công cụ" style="color:#b91c1c;">✕</button>
+    const inputs = escapeHtml(m.inputs.map((i) => i.label).join(', '));
+    return `<div class="macro-item">
+      <button type="button" class="tool-btn ${uiState.tool === toolId ? 'active' : ''}" data-tool="${escapeHtml(toolId)}" title="${safe} (chọn: ${inputs})"><span class="tool-icon">${MACRO_ICON}</span><span class="tool-name">${safe}</span></button>
+      <button type="button" class="icon-btn" data-del-macro="${escapeHtml(m.id)}" title="Xóa công cụ này">${icon('close')}</button>
     </div>`;
   }).join('');
 }
@@ -203,7 +205,7 @@ export function openCreateMacroModal() {
   }).join('');
 
   openModal(
-    '✨ Tạo Công cụ mới (Macro có Thứ tự Đầu vào)',
+    'Tạo công cụ riêng',
     `<div style="display:flex; flex-direction:column; gap:10px;">
       <label style="font-size:var(--fs-md);">Tên công cụ mới:
         <input type="text" id="macroNameInput" class="expr-input" placeholder="Ví dụ: Điểm Vanox, Đường tròn phụ..." style="margin-top:4px;" />

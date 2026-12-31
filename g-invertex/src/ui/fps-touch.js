@@ -58,10 +58,6 @@ export function setTargetFps(fps, shouldSync = true) {
   if (slider) slider.value = String(state.targetFps);
   const sVal = document.getElementById('fpsSliderVal');
   if (sVal) sVal.textContent = `${state.targetFps} fps · ${getFpsTierLabel(state.targetFps)}`;
-  const badge = document.getElementById('brandFpsBadge');
-  if (badge) badge.textContent = `${state.targetFps}fps · VMO/IMO`;
-  const mobFps = document.getElementById('mobFpsReadout');
-  if (mobFps) mobFps.textContent = `${state.targetFps} fps`;
   const txt = document.getElementById('fpsStatus');
   if (txt) txt.textContent = `${state.targetFps}fps · Idle (0% CPU)`;
   try { localStorage.setItem(FPS_STORAGE_KEY, String(state.targetFps)); } catch (_) {}
@@ -97,6 +93,4 @@ export function __init() {
   });
   document.getElementById('btnFpsDown').addEventListener('click', () => stepFps(-1));
   document.getElementById('btnFpsUp').addEventListener('click', () => stepFps(1));
-  document.getElementById('mobFpsDown').addEventListener('click', () => stepFps(-1));
-  document.getElementById('mobFpsUp').addEventListener('click', () => stepFps(1));
 }

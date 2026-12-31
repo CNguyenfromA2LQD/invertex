@@ -1,5 +1,26 @@
 # Nhật ký thay đổi
 
+## 16.1.0 — 2026-12-31
+
+Thiết kế lại giao diện. Công cụ, phím tắt và định dạng file giữ nguyên.
+
+### Bố cục
+- Thanh điều hướng bên trái (Công cụ, Đối tượng, So sánh, Bài của tôi, Hướng dẫn, Cài đặt); trên điện thoại chuyển thành thanh dưới. Thay cho menu xổ ngang, dock và menu "Thêm" của điện thoại.
+- Bảng công cụ có tên dưới mỗi icon, thu gọn theo nhóm, có ô tìm kiếm không cần dấu.
+- Thanh nhanh nổi trên vùng vẽ, chứa công cụ đã ghim. Hoàn tác / Làm lại / Về gốc nằm ở góc phải vùng vẽ.
+- Cài đặt dạng danh sách có công tắc. Tốc độ khung hình chuyển vào đây, bỏ thanh trạng thái.
+- Bỏ lựa chọn "Giao diện Cũ / Mới".
+
+### Hình thức
+- Icon nét vẽ thống nhất thay emoji; màu nhấn xanh lá thông; giao diện tối màu than ánh xanh; nút Sáng/Tối trên thanh trên.
+- Phần CSS khung trang viết lại từ đầu; `!important` từ 163 còn 14.
+
+### Sửa lỗi
+- Trên điện thoại, thanh trên không còn đè chữ; trình soạn LaTeX không còn tràn ngang.
+- Công cụ đã ghim và thứ tự nhóm trước đây mất sau khi tải lại trang; nay được nhớ.
+- Bảng tùy chỉnh đối tượng không còn tràn mép phải. Danh sách đối tượng ghi loại bằng tiếng Việt.
+- Ảnh SVG xuất ra và ảnh thu nhỏ của bài không còn nền kem.
+
 ## 16.0.0 — 2026-12-12
 
 Viết lại phần khung mã để sửa lỗi không còn kéo theo lỗi mới. Giao diện và định dạng file dự án giữ nguyên; bài đã lưu (máy, Drive, file sao lưu) mở được bình thường.

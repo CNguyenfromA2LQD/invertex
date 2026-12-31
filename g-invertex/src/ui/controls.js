@@ -1,3 +1,4 @@
+import { saveUiLayoutPrefs, uiLayoutPrefs } from './layout-custom.js';
 import { safeColor, sanitizeLabel } from '../app/dom.js';
 import { onEvent } from '../app/events.js';
 import { onKey } from '../app/keyboard.js';
@@ -8,7 +9,7 @@ import { OLYMPIAD_COLORS } from '../render/renderer.js';
 import { getOxyFrame, worldToOxy } from '../render/axes.js';
 import { deleteMultiSelected, updateBulkDeleteBtn } from '../render/overlays.js';
 import { clearInvSession } from '../tools/transform-sessions.js';
-import { applyToolboxConfig, openCustomizeToolboxModal, saveToolboxConfig, toolboxConfig } from './toolbox.js';
+import { openCustomizeToolboxModal } from './toolbox.js';
 import { setTool, showToast, syncUI, updateHint } from '../tools/interaction.js';
 import { loadPreset } from '../tools/presets.js';
 import { buildAsymptoteCode, buildTikzCode, closeModal, copyText, exportSVG, openModal, openRenameModal } from '../export/exporters.js';
@@ -22,8 +23,9 @@ export function setSidebarOpen(open) {
   const sb = document.getElementById('sidebar');
   const bd = document.getElementById('sidebarBackdrop');
   sb.classList.toggle('collapsed', !open);
-  bd.classList.toggle('open', open && window.innerWidth <= 780);
-  document.getElementById('mobTools').classList.toggle('active', open);
+  const isPhone = window.innerWidth <= 780;
+  bd.classList.toggle('open', open && isPhone);
+  if (!isPhone && uiLayoutPrefs.panelOpen !== open) { uiLayoutPrefs.panelOpen = open; saveUiLayoutPrefs(); }
   resizeCanvas();
 }
 
@@ -91,7 +93,7 @@ export function openStylePopover(node, sx, sy) {
 
   pop.classList.add('open');
   refreshPopCoords();
-  const popW = 248, popH = pop.offsetHeight || (isPoint ? 220 : 268);
+  const popW = pop.offsetWidth || 264, popH = pop.offsetHeight || (isPoint ? 220 : 268);
   const left = Math.max(8, Math.min(camera.width - popW - 8, sx + 14));
   const top = Math.max(48, Math.min(camera.height - popH - 8, sy - 20));
   pop.style.left = left + 'px';
@@ -211,14 +213,6 @@ export function __init() {
   document.querySelectorAll('.tool-btn').forEach((btn) => {
     btn.addEventListener('click', () => { if (btn.dataset.tool) setTool(btn.dataset.tool); });
   });
-  document.querySelectorAll('.tool-group-header').forEach((hdr) => {
-    hdr.addEventListener('click', () => {
-      const g = hdr.dataset.toggleGroup;
-      toolboxConfig.collapsedGroups[g] = !toolboxConfig.collapsedGroups[g];
-      saveToolboxConfig();
-      applyToolboxConfig();
-    });
-  });
   document.getElementById('presetSelect').addEventListener('change', (e) => loadPreset(e.target.value));
   document.getElementById('btnToggleTools').addEventListener('click', () => {
     setSidebarOpen(document.getElementById('sidebar').classList.contains('collapsed'));
@@ -227,18 +221,6 @@ export function __init() {
   document.getElementById('btnCustomizeTools').addEventListener('click', openCustomizeToolboxModal);
   document.getElementById('btnSidebarCustomize').addEventListener('click', openCustomizeToolboxModal);
   document.getElementById('btnFinishSession').addEventListener('click', clearInvSession);
-  document.getElementById('mobMove').addEventListener('click', () => setTool('move'));
-  document.getElementById('mobSketch').addEventListener('click', () => setTool('smart_sketch'));
-  document.getElementById('mobUndo').addEventListener('click', () => {
-    if (engine.undo()) { syncUI(); scheduler.requestRender(); }
-  });
-  document.getElementById('mobTools').addEventListener('click', () => {
-    setSidebarOpen(document.getElementById('sidebar').classList.contains('collapsed'));
-  });
-  document.getElementById('mobReset').addEventListener('click', () => {
-    camera.cx = 0; camera.cy = 0; camera.scale = 55;
-    syncUI(); scheduler.requestRender();
-  });
   document.getElementById('btnUndo').addEventListener('click', () => {
     if (engine.undo()) { syncUI(); scheduler.requestRender(); }
   });
@@ -328,7 +310,7 @@ export function __init() {
     const n = editPopNode('visible', (node) => { node.style.visible = false; });
     if (!n) return;
     closeStylePopover();
-    showToast(`Đã ẩn ${n.label || n.type} (dùng 👁 Ẩn/hiện hình để hiện lại)`);
+    showToast(`Đã ẩn ${n.label || n.type} (dùng công cụ Ẩn hiện hình để hiện lại)`);
   });
   document.getElementById('popDelObj').addEventListener('click', () => {
     const id = uiState.popoverNodeId;
@@ -340,7 +322,6 @@ export function __init() {
   document.getElementById('btnSketchMode').addEventListener('click', (e) => {
     uiState.sketchStyle = !uiState.sketchStyle;
     e.currentTarget.classList.toggle('active', uiState.sketchStyle);
-    e.currentTarget.textContent = uiState.sketchStyle ? '✎ Nét thô' : '⎯ Nét mượt';
     try { localStorage.setItem('olympiad_dgs_sketch_style', uiState.sketchStyle ? '1' : '0'); } catch (_) {}
     scheduleSettingsSync();
     scheduler.requestRender();

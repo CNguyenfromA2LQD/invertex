@@ -8,7 +8,7 @@ import { drawCoordinateAxes, resolveCanvasColor } from './axes.js';
 import { drawCropOverlay, drawFilledPolygonsPass, drawMarqueeSelection, drawMeasurementsPass, drawTouchMagnifier, drawVisDragOverlay } from './overlays.js';
 import { updateComparePanelLive } from '../tools/compare.js';
 import { customMacros } from '../tools/macros.js';
-import { customThemePrefs } from '../ui/theme-mod.js';
+import { customThemePrefs, getCanvasBg } from '../ui/theme-mod.js';
 import { drawFreeInkPass } from '../annotations/ink-images.js';
 import { drawEraserCursor } from '../annotations/overlay-cards.js';
 import { customGhostColor } from '../ui/dark-mode.js';
@@ -219,7 +219,7 @@ export function drawGhostAngleLive(pAw, pBw, pCw, color = 'rgba(180, 83, 9, 0.85
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const tw = ctx.measureText(txt).width;
-  ctx.fillStyle = 'rgba(255, 253, 248, 0.94)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
   ctx.fillRect(lx - tw / 2 - 4, ly - 9, tw + 8, 18);
   ctx.fillStyle = color;
   ctx.fillText(txt, lx, ly + 0.5);
@@ -401,7 +401,7 @@ export function drawGhostPreview() {
         ctx.setLineDash([]);
         ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
         const tw = ctx.measureText(txt).width;
-        ctx.fillStyle = 'rgba(255, 253, 248, 0.94)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
         ctx.fillRect(mx - tw / 2 - 5, my - 9, tw + 10, 18);
         ctx.fillStyle = '#1e3a8a';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -822,7 +822,7 @@ export function renderCanvas() {
     ctx.beginPath();
     ctx.arc(tmpPt1.x, tmpPt1.y, r, 0, Math.PI * 2);
     const ptCol = resolveCanvasColor(node.style.color);
-    const ptBg = document.documentElement.dataset.theme === 'dark' ? '#0b1120' : '#ffffff';
+    const ptBg = getCanvasBg();
     ctx.fillStyle = isSelected ? '#38bdf8' : (uiState.sketchStyle && !isFree ? ptBg : ptCol);
     ctx.fill();
     ctx.lineWidth = uiState.sketchStyle && !isFree ? 2.0 : 1.7;

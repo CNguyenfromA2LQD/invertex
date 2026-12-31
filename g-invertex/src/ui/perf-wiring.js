@@ -1,3 +1,4 @@
+import { renderToolIcons } from './icons.js';
 import { onKey } from '../app/keyboard.js';
 import { canvas, engine, scheduler } from '../app/context.js';
 import { uiState } from '../app/ui-state.js';
@@ -23,7 +24,7 @@ import { classifyAngleComparison, classifyDistComparison, evalAngleRef, evalDist
 import { buildRegularPolygonNodes, createCircleRadiusExpr, createDirectedAngleRay } from '../tools/expr-dialogs.js';
 import { extractMacroDefinition, loadCustomMacros, replayMacroOnInputs } from '../tools/macros.js';
 import { applyUiLayoutPrefs, loadUiLayoutPrefs, uiLayoutPrefs } from './layout-custom.js';
-import { CUSTOM_THEME_KEY, applyCustomThemePrefs, upgradeToolSvgIcons } from './theme-mod.js';
+import { CUSTOM_THEME_KEY, applyCustomThemePrefs } from './theme-mod.js';
 import { GHOST_MODE_KEY, bindPointToTarget, collectConnectedFreePoints, createRotateShapeNode, unbindPointProperty } from '../tools/rotate-bind.js';
 import { drawEraserCursor, eraseInkAt, renderCanvasOverlayCards } from '../annotations/overlay-cards.js';
 import { loadRolesRegistry, openOnboardingTour, resolveUserRole, updateRoleBadgeUI } from '../account/roles.js';
@@ -51,7 +52,7 @@ export async function initApp() {
     if (localStorage.getItem('olympiad_dgs_sketch_style') === '0') {
       uiState.sketchStyle = false;
       const sb = document.getElementById('btnSketchMode');
-      if (sb) { sb.classList.remove('active'); sb.textContent = '⎯ Nét mượt'; }
+      if (sb) sb.classList.remove('active');
     }
     const savedFps = Number(localStorage.getItem(FPS_STORAGE_KEY));
     if (Number.isFinite(savedFps) && savedFps >= 10) setTargetFps(savedFps, false);
@@ -63,11 +64,11 @@ export async function initApp() {
       if (nb) nb.classList.remove('active');
     }
   } catch (_) {}
+  renderToolIcons();
   loadToolboxConfig();
-  applyToolboxConfig();
   loadCustomMacros();
+  applyToolboxConfig();
   loadUiLayoutPrefs();
-  upgradeToolSvgIcons();
   try { const st = localStorage.getItem(THEME_STORAGE_KEY); if (st === 'dark' || st === 'light') applyThemeMode(st, false); } catch (_) {}
   try { const ct = localStorage.getItem(CUSTOM_THEME_KEY); if (ct) applyCustomThemePrefs(JSON.parse(ct), false); } catch (_) {}
   try { const gm = localStorage.getItem(GHOST_MODE_KEY); if (gm && ['full','light','off'].includes(gm)) { state.ghostPreviewMode = gm; document.getElementById('ghostModeSelect').value = gm; } } catch (_) {}
@@ -81,9 +82,7 @@ export async function initApp() {
       applyOrientationMode(savedOri);
     }
   } catch (_) {}
-  if (window.innerWidth <= 780) {
-    document.getElementById('sidebar').classList.add('collapsed');
-  }
+  document.getElementById('sidebar').classList.toggle('collapsed', window.innerWidth <= 780 || window.innerHeight <= 500 || !uiLayoutPrefs.panelOpen);
   resizeCanvas();
   const hadSession = restoreAuthSession();
   updateAuthUI();

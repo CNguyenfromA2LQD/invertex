@@ -61,7 +61,7 @@ export function drawMeasurementsPass() {
       ctx.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       const tw = ctx.measureText(txt).width;
       const padX = 6, h = 20;
-      ctx.fillStyle = 'rgba(255, 253, 248, 0.92)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.strokeStyle = node.style.color || '#1e3a8a';
       ctx.lineWidth = 1.1;
       ctx.beginPath();
@@ -117,7 +117,7 @@ export function drawMeasurementsPass() {
       ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = 'rgba(255, 253, 248, 0.88)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
       const tw = ctx.measureText(txt).width;
       ctx.fillRect(lx - tw / 2 - 3, ly - 8, tw + 6, 16);
       ctx.fillStyle = col;
@@ -349,7 +349,7 @@ export function updateBulkDeleteBtn() {
   if (!btn) return;
   const cnt = uiState.multiSelected.size;
   btn.classList.toggle('visible', cnt > 0);
-  if (cnt > 0) btn.textContent = `🗑 Xóa ${cnt} đối tượng`;
+  if (cnt > 0) btn.textContent = `Xóa ${cnt} đối tượng`;
 }
 
 export function deleteMultiSelected() {

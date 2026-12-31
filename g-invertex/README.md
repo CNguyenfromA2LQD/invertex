@@ -1,4 +1,4 @@
-# G-InverTeX v16.0
+# G-InverTeX v16.1
 
 Dựng hình học Olympiad trên trình duyệt: nghịch đảo, đối cực, Miquel, Mixtilinear, quỹ tích…, xuất TikZ / Asymptote / SVG, soạn LaTeX/PDF, lưu trên máy và Google Drive.
 

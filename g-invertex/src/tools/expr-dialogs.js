@@ -153,7 +153,7 @@ export function openCircleRadiusModal(centerId) {
       <label style="font-size:var(--fs-md);">Nhập bán kính (số thực hoặc biểu thức động, vd: <code>3</code>, <code>AB</code>, <code>AB/2</code>):
         <input type="text" id="circRadInput" class="expr-input" value="3" style="margin-top:4px;" />
       </label>
-      <button type="button" class="btn" id="btnPickSegForRad">📏 Hoặc chọn trực tiếp 1 đoạn thẳng trên hình</button>
+      <button type="button" class="btn" id="btnPickSegForRad">Hoặc chọn trực tiếp 1 đoạn thẳng trên hình</button>
     </div>`,
     [
       {

@@ -9,7 +9,7 @@ import { showToast, syncUI } from '../tools/interaction.js';
 // =========================================================================
 // 10. EXPORTERS (SVG, Asymptote, TikZ) & MODAL HELPERS
 // =========================================================================
-export function buildSvgString(bgColor = '#fbfaf5', customCrop = null) {
+export function buildSvgString(bgColor = '#ffffff', customCrop = null) {
   const crop = customCrop || (uiState && uiState.cropRect) || null;
   const vx = crop ? crop.x : 0;
   const vy = crop ? crop.y : 0;
@@ -57,7 +57,7 @@ export function buildSvgString(bgColor = '#fbfaf5', customCrop = null) {
     const n = engine.nodes.get(id);
     if (!n || !n.style.visible || !n.result.defined || n.result.skipRender || n.result.value.kind !== 'point') continue;
     const p = camera.worldToScreen(n.result.value.x, n.result.value.y, { x: 0, y: 0 });
-    parts.push(`  <circle cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" r="4" fill="${n.style.color}" stroke="#fbfaf5" stroke-width="1.4"/>`);
+    parts.push(`  <circle cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" r="4" fill="${n.style.color}" stroke="#ffffff" stroke-width="1.4"/>`);
     if (uiState.showLabels && !n.style.hideLabel && n.label) {
       const sdx = Number.isFinite(n.style.labelDx) ? n.style.labelDx : 7, sdy = Number.isFinite(n.style.labelDy) ? n.style.labelDy : -6;
       parts.push(`  <text x="${(p.x + sdx).toFixed(2)}" y="${(p.y + sdy).toFixed(2)}" font-family="Georgia, serif" font-style="italic" font-size="14" font-weight="600" fill="#1c1917">${formatLabelSvgTspans(n.label)}</text>`);
@@ -95,7 +95,7 @@ export function buildSvgString(bgColor = '#fbfaf5', customCrop = null) {
 }
 
 export function exportSVG() {
-  const svgStr = buildSvgString('#fbfaf5');
+  const svgStr = buildSvgString('#ffffff');
   const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

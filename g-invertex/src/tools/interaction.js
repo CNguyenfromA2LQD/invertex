@@ -1,3 +1,5 @@
+import { getToolName } from '../ui/toolbox.js';
+import { icon } from '../ui/icons.js';
 import { escapeHtml, safeColor } from '../app/dom.js';
 import { camera, canvas, engine, scheduler } from '../app/context.js';
 import { uiState } from '../app/ui-state.js';
@@ -161,11 +163,18 @@ export function updateHint(custom) {
 }
 export const setHint = updateHint;
 
+// Tên tiếng Việt của loại đối tượng: lấy từ nút công cụ dựng ra nó, thêm vài loại không có nút riêng.
+const EXTRA_TYPE_NAMES = { intersection: 'Giao điểm', polygon: 'Đa giác', midpoint: 'Trung điểm', circle_center: 'Tâm', tangent: 'Tiếp tuyến', common_tangent: 'Tiếp tuyến chung', excenter: 'Tâm bàng tiếp', excircle: 'Bàng tiếp' };
+function typeName(type) {
+  if (EXTRA_TYPE_NAMES[type]) return EXTRA_TYPE_NAMES[type];
+  const btn = document.querySelector(`#toolCats .tool-btn[data-tool="${CSS.escape(type)}"]`);
+  return btn ? getToolName(btn) : type;
+}
+
 export function syncUI() {
   const noUndo = engine.undoStack.length === 0;
   markDirtyIfDocChanged();
   document.getElementById('btnUndo').disabled = noUndo;
-  document.getElementById('mobUndo').disabled = noUndo;
   document.getElementById('btnRedo').disabled = engine.redoStack.length === 0;
   document.getElementById('objCount').textContent = String(engine.order.length);
   document.getElementById('zoomReadout').textContent =
@@ -179,7 +188,7 @@ export function syncUI() {
       if (!n) continue;
       const row = document.createElement('div');
       row.className = 'obj-item' + (n.result.defined ? '' : ' undef');
-      const displayLbl = n.label || `(${n.type})`;
+      const displayLbl = n.label || typeName(n.type);
       let sub = '';
       if (!n.result.defined) sub = 'suy biến / vô định';
       else if (n.type === 'free_point') sub = `(${n.params.x.toFixed(1)}, ${n.params.y.toFixed(1)})`;
@@ -188,7 +197,7 @@ export function syncUI() {
       else if (n.type === 'sym_inversion_expr') sub = `S∘I(${engine.nodes.get(n.params.centerId)?.label || 'O'}, ${n.params.exprRaw})`;
       else if (n.type === 'homothety_expr') sub = `H(${engine.nodes.get(n.params.centerId)?.label || 'O'}, ${n.params.kRaw})`;
       else if (n.type === 'spiral_expr') sub = `S(${engine.nodes.get(n.params.centerId)?.label || 'O'}, ${n.params.kRaw}, ${n.params.dir === -1 ? '↻' : '↺'}${n.params.angRaw})`;
-      else sub = `${n.type}(${n.deps.map((d) => engine.nodes.get(d)?.label || d).join(', ')})`;
+      else sub = `${typeName(n.type)}: ${n.deps.map((d) => engine.nodes.get(d)?.label || d).join(', ')}`;
 
       row.innerHTML = `
         <div class="obj-meta">
@@ -199,9 +208,9 @@ export function syncUI() {
           </div>
         </div>
         <div class="obj-actions">
-          <button class="mini-btn ${n.style.dashed ? 'on' : ''}" data-act="dash" data-id="${n.id}" title="Nét đứt">┄</button>
-          <button class="mini-btn" data-act="vis" data-id="${n.id}" title="Ẩn/hiện">${n.style.visible ? '👁' : '🚫'}</button>
-          <button class="mini-btn" data-act="del" data-id="${n.id}" title="Xóa">✕</button>
+          <button class="mini-btn ${n.style.dashed ? 'on' : ''}" data-act="dash" data-id="${n.id}" title="Nét đứt">${icon('dash')}</button>
+          <button class="mini-btn" data-act="vis" data-id="${n.id}" title="Ẩn/hiện">${icon(n.style.visible ? 'eye' : 'eye-off')}</button>
+          <button class="mini-btn" data-act="del" data-id="${n.id}" title="Xóa">${icon('trash')}</button>
         </div>
       `;
       listEl.appendChild(row);
@@ -248,8 +257,6 @@ export function setTool(tool) {
   document.querySelectorAll('.tool-btn').forEach((b) => {
     b.classList.toggle('active', b.dataset.tool === tool);
   });
-  document.getElementById('mobMove').classList.toggle('active', tool === 'move');
-  document.getElementById('mobSketch').classList.toggle('active', tool === 'smart_sketch');
   document.getElementById('homothetyBox').classList.remove('visible');
   document.getElementById('spiralBox').classList.remove('visible');
   canvas.style.cursor = tool === 'move' ? 'grab' : 'crosshair';

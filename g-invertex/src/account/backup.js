@@ -168,15 +168,15 @@ export function refreshBackupStatusLine() {
 export function openBackupModal() {
   const signed = !!authState.accessToken && !authState.sessionExpired;
   openModal(
-    '💾 Sao lưu & Khôi phục',
+    'Sao lưu và khôi phục',
     `<p class="bk-intro">Sao lưu gồm <strong>toàn bộ bài toán</strong> và <strong>cài đặt cá nhân</strong> (phím tắt, chế độ màu, thanh công cụ, hiển thị). Đăng nhập cùng tài khoản Google trên thiết bị khác để khôi phục.</p>
      <div class="bk-status" id="backupStatusLine"></div>
      <label class="bk-check"><input type="checkbox" id="bkAutoChk" ${getAutoBackupPref() ? 'checked' : ''} ${signed ? '' : 'disabled'} /> Tự động sao lưu mỗi 10 phút khi có thay đổi</label>
      <div class="bk-grid">
-       <button type="button" class="btn primary" id="bkNow" ${signed ? '' : 'disabled'}>☁️ Sao lưu ngay</button>
-       <button type="button" class="btn" id="bkRestore" ${signed ? '' : 'disabled'}>⬇ Khôi phục từ Drive</button>
-       <button type="button" class="btn" id="bkExport">📤 Xuất file .json</button>
-       <button type="button" class="btn" id="bkImport">📥 Nhập file .json</button>
+       <button type="button" class="btn primary" id="bkNow" ${signed ? '' : 'disabled'}>Sao lưu ngay</button>
+       <button type="button" class="btn" id="bkRestore" ${signed ? '' : 'disabled'}>Khôi phục từ Drive</button>
+       <button type="button" class="btn" id="bkExport">Xuất file .json</button>
+       <button type="button" class="btn" id="bkImport">Nhập file .json</button>
      </div>`,
     [{ label: 'Đóng', onClick: closeModal }]
   );
@@ -196,7 +196,7 @@ export async function onGoogleSignedIn() {
     const local = await LocalProjectDB.getAll();
     const hasRealLocal = local.some((p) => p.scene && p.scene.data && p.scene.data.length > 0);
     if (!hasRealLocal && found.bundle.projects.length) {
-      showToast('Tìm thấy bản sao lưu trên tài khoản — mở ⚙ Tài khoản → Sao lưu & Khôi phục để khôi phục.');
+      showToast('Tìm thấy bản sao lưu trên tài khoản — mở Cài đặt → Sao lưu và khôi phục để khôi phục.');
     }
   } catch (_) {}
   refreshBackupStatusLine();

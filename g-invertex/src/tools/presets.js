@@ -117,7 +117,7 @@ export function loadPreset(name) {
     add({ type: 'polar', deps: [P.id, c1.id], label: 'p(P)', style: { color: '#c2410c', dashed: true, width: 1.8 } });
     updateHint('Kéo P hoặc O1, O2 để quan sát Đường đối cực và Trục đẳng phương');
   } else {
-    updateHint('Bảng trống — Chọn ✎ Vẽ tay để phác thảo hoặc ↖ Con trỏ để kéo điểm & khung');
+    updateHint('Chọn một công cụ rồi bấm lên bảng để bắt đầu dựng hình');
   }
 
   syncUI();

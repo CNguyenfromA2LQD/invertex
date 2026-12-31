@@ -23,7 +23,7 @@ export function __init() {
   scheduler = new RenderScheduler(() => { renderCanvas(); emit('frame:rendered'); }, (active) => {
     const dot = document.getElementById('fpsDot');
     const txt = document.getElementById('fpsStatus');
-    dot.style.background = active ? '#1d4ed8' : '#15803d';
+    dot.classList.toggle('active', active);
     txt.textContent = active ? `${state.targetFps}fps · Active` : `${state.targetFps}fps · Idle (0% CPU)`;
   });
 }

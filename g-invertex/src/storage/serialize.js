@@ -16,7 +16,7 @@ import { resetDocFingerprint, updateSavePill } from './autosave.js';
 import { setRenderFrameBudget, setTargetFps } from '../ui/fps-touch.js';
 import { renderComparePanel } from '../tools/compare.js';
 import { customMacros, loadCustomMacrosFromArray } from '../tools/macros.js';
-import { applyCustomThemePrefs, customThemePrefs, syncOxyButtons } from '../ui/theme-mod.js';
+import { applyCustomThemePrefs, customThemePrefs, getCanvasBg, syncOxyButtons } from '../ui/theme-mod.js';
 import { renderCanvasOverlayCards } from '../annotations/overlay-cards.js';
 import { getShowProBadgePref, setShowProBadgePref } from '../account/roles.js';
 import { applyThemeMode } from '../ui/dark-mode.js';
@@ -107,7 +107,7 @@ export function captureCanvasThumbnail() {
     off.width = 240;
     off.height = 150;
     const octx = off.getContext('2d');
-    octx.fillStyle = '#fcfaf5';
+    octx.fillStyle = getCanvasBg();
     octx.fillRect(0, 0, off.width, off.height);
     const scale = Math.min(off.width / canvas.width, off.height / canvas.height);
     const dw = canvas.width * scale;
@@ -249,7 +249,6 @@ export function applyUserSettings(cfg) {
     const b = document.getElementById('btnSketchMode');
     if (b) {
       b.classList.toggle('active', uiState.sketchStyle);
-      b.textContent = uiState.sketchStyle ? '✎ Nét thô' : '⎯ Nét mượt';
     }
     try { localStorage.setItem('olympiad_dgs_sketch_style', uiState.sketchStyle ? '1' : '0'); } catch (_) {}
   }

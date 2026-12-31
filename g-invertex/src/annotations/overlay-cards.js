@@ -1,3 +1,4 @@
+import { icon } from '../ui/icons.js';
 import { registerDocumentPart } from '../core/engine.js';
 import { camera, ctx, engine, scheduler } from '../app/context.js';
 import { uiState } from '../app/ui-state.js';
@@ -81,12 +82,12 @@ export function renderCanvasOverlayCards() {
     card.style.opacity = String(Number.isFinite(imgItem.opacity) ? imgItem.opacity : 1);
     card.innerHTML = `
       <div class="canvas-card-bar" data-drag-card="img:${imgItem.id}">
-        <span>🖼 Ảnh đề bài · ${Math.round(imgItem.w || 260)}px</span>
+        <span>Ảnh đề bài · ${Math.round(imgItem.w || 260)}px</span>
         <span style="display:flex; gap:3px;">
           <button type="button" class="mini-btn" data-img-sz="minus:${imgItem.id}" title="Thu nhỏ">−</button>
           <button type="button" class="mini-btn" data-img-sz="plus:${imgItem.id}" title="Phóng to">+</button>
-          <button type="button" class="mini-btn" data-img-lock="${imgItem.id}" title="Khóa/mở khóa vị trí ảnh">${imgItem.locked ? '🔒' : '🔓'}</button>
-          <button type="button" class="mini-btn" data-del-card="img:${imgItem.id}" style="color:#b91c1c;" title="Xóa ảnh">✕</button>
+          <button type="button" class="mini-btn" data-img-lock="${imgItem.id}" title="Khóa/mở khóa vị trí ảnh">${icon(imgItem.locked ? 'lock' : 'unlock')}</button>
+          <button type="button" class="mini-btn" data-del-card="img:${imgItem.id}" style="color:var(--danger);" title="Xóa ảnh">✕</button>
         </span>
       </div>
       <div class="canvas-img-body"><img src="${imgItem.src}" alt="Ảnh đề bài" draggable="false" />
@@ -112,8 +113,8 @@ export function renderCanvasOverlayCards() {
         <span style="display:flex; gap:3px;">
           <button type="button" class="mini-btn" data-txt-sc="minus:${tItem.id}" title="Thu nhỏ chữ">−</button>
           <button type="button" class="mini-btn" data-txt-sc="plus:${tItem.id}" title="Phóng to chữ (tới 800%)">+</button>
-          <button type="button" class="mini-btn" data-edit-txt="${tItem.id}" title="Sửa nội dung (hoặc bấm đúp vào công thức)">✎</button>
-          <button type="button" class="mini-btn" data-del-card="txt:${tItem.id}" style="color:#b91c1c;" title="Xóa">✕</button>
+          <button type="button" class="mini-btn" data-edit-txt="${tItem.id}" title="Sửa nội dung (hoặc bấm đúp vào công thức)">${icon('pencil')}</button>
+          <button type="button" class="mini-btn" data-del-card="txt:${tItem.id}" style="color:var(--danger);" title="Xóa">✕</button>
         </span>
       </div>
       <div class="canvas-card-body" style="font-size:${(13.5 * (tItem.scale || 1)).toFixed(1)}px;">${bodyHtml || '<span class="gsp-placeholder">…</span>'}</div>`;

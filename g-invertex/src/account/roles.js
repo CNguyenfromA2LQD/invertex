@@ -1,7 +1,6 @@
 import { state } from '../app/state.js';
 import { showToast } from '../tools/interaction.js';
 import { closeModal, copyText, openModal } from '../export/exporters.js';
-import { resizeCanvas } from '../ui/controls.js';
 import { authState } from '../storage/project-state.js';
 import { scheduleSettingsSync } from '../storage/autosave.js';
 
@@ -98,7 +97,7 @@ export function updateRoleBadgeUI() {
   if (ownerBtn) ownerBtn.style.display = owner ? '' : 'none';
   if (proToggle) {
     proToggle.style.display = pro ? '' : 'none';
-    proToggle.textContent = getShowProBadgePref() ? '👑 Ẩn huy hiệu PRO' : '👑 Hiện huy hiệu PRO';
+    proToggle.textContent = getShowProBadgePref() ? 'Ẩn huy hiệu PRO' : 'Hiện huy hiệu PRO';
   }
   if (!badge) return;
   if (owner) {
@@ -130,7 +129,7 @@ export function openOwnerPanel() {
   };
   const buildJson = () => JSON.stringify({ pro: Array.from(draft).sort() }, null, 2) + '\n';
   openModal(
-    '🛡 Bảng điều khiển Owner — Quản lý PRO',
+    'Bảng điều khiển Owner',
     `<p class="owner-intro">Bật/tắt quyền <strong>PRO</strong> theo email Google. Vì ứng dụng không có máy chủ, danh sách có hiệu lực với mọi người sau khi bạn commit file <code>roles.json</code> bên dưới lên repo (Vercel tự deploy lại).</p>
      <div class="owner-add"><input type="email" id="ownerProEmail" class="expr-input" placeholder="email@gmail.com" /><button type="button" class="btn primary" id="ownerProAdd">Bật PRO</button></div>
      <div id="ownerProList" class="owner-list"></div>
@@ -169,23 +168,23 @@ export function openOwnerPanel() {
 export const TOUR_STEPS = [
   {
     title: '1/5 · Chào mừng đến với G-InverTeX',
-    body: 'Ứng dụng vẽ hình học Olympiad và soạn thảo LaTeX chuyên sâu. Bảng bên trái gom 6 nhóm công cụ khoa học — bạn có thể kéo viền đổi độ rộng hoặc kéo-thả sắp xếp lại nút theo thói quen.',
+    body: 'Cột bên trái mở các phần chính: <strong>Công cụ</strong>, <strong>Đối tượng</strong>, <strong>So sánh</strong>, <strong>Bài của tôi</strong> và <strong>Cài đặt</strong>. Trong bảng Công cụ, gõ vào ô <strong>Tìm công cụ</strong> để tìm nhanh, ví dụ "mixti" hay "doi cuc" (không cần dấu).',
   },
   {
-    title: '2/5 · Đa chọn, Kéo tên điểm & Dời cụm hình',
-    body: 'Giữ <strong>Ctrl + Click</strong> hoặc <strong>kéo chuột phải</strong> để khoanh chọn nhiều đối tượng, sau đó kéo bất kỳ điểm nào trong nhóm để di chuyển đồng loạt. Bạn cũng có thể kéo trực tiếp <strong>tên điểm</strong> để né đường vẽ, hoặc dùng <strong>✥ Dời cụm hình</strong> để kéo nguyên một tam giác độc lập.',
+    title: '2/5 · Thanh nhanh và chọn nhiều đối tượng',
+    body: 'Thanh ở góc trái vùng vẽ giữ các công cụ hay dùng, bấm <strong>+</strong> để chọn công cụ ghim. Giữ <strong>Ctrl</strong> rồi bấm, hoặc <strong>kéo chuột phải</strong>, để chọn nhiều đối tượng; kéo một điểm trong nhóm thì cả nhóm đi theo. Kéo trực tiếp tên điểm để dời nhãn.',
   },
   {
-    title: '3/5 · Gán tính chất điểm, Phép Quay & Macro có thứ tự',
-    body: 'Dùng <strong>🔗 Gán tính chất</strong> để biến điểm tự do A chạy theo Trực tâm H / Tâm nội I rồi gỡ ra bất cứ lúc nào. Dùng <strong>✨ + Tạo công cụ mới</strong> có đánh số thứ tự đầu vào <code>#1, #2, #3</code> và xem trước live theo chuột.',
+    title: '3/5 · Gán tính chất, phép quay và công cụ riêng',
+    body: '<strong>Gán tính chất</strong> cho điểm tự do chạy theo trực tâm H, tâm nội tiếp I… và gỡ ra bất cứ lúc nào. <strong>Tạo công cụ</strong> (nhóm Quản lý) đóng gói một chuỗi dựng hình thành công cụ của riêng bạn.',
   },
   {
-    title: '4/5 · Bút nháp, Dán ảnh đề bài (Ctrl+V) & LaTeX trên hình',
-    body: 'Nhấn <strong>Ctrl + V</strong> hoặc kéo-thả ảnh chụp đề bài thẳng vào khung vẽ. Dùng <strong>🖍 Bút nháp</strong> để khoanh tròn/dạ quang và <strong>𝐓 Chữ / LaTeX</strong> để đặt ghi chú hoặc công thức ngay bên cạnh hình.',
+    title: '4/5 · Bút nháp, ảnh đề bài và LaTeX trên hình',
+    body: 'Nhấn <strong>Ctrl + V</strong> hoặc kéo thả ảnh đề bài vào vùng vẽ. Dùng <strong>Bút nháp</strong> để khoanh, tô, và <strong>Chữ, LaTeX</strong> để đặt công thức ngay trên hình. Cả hai ở nhóm Thao tác và Đo, ghi chú.',
   },
   {
-    title: '5/5 · Dark Mode, Mod màu dịu mắt, 165 FPS & Lưu Drive',
-    body: 'Bấm <strong>🌙 Tối</strong> hoặc <strong>🎨 Màu</strong> để chỉnh bảng màu dịu mắt (cạnh luôn sắc nét ở nền tối), kéo thanh trượt <strong>10–165 FPS</strong> & chế độ đường dự kiến ở góc dưới trái, và bấm <strong>Đăng nhập Google</strong> để tự động lưu lên Drive.',
+    title: '5/5 · Giao diện tối, tọa độ Oxy và lưu bài',
+    body: 'Nút mặt trăng đổi sáng / tối. Trong <strong>Cài đặt</strong> có trục Oxy tự chọn gốc, xuất SVG / TikZ / Asymptote và phím tắt. Bài tự lưu trên máy; đăng nhập Google để lưu thêm lên Drive.',
   },
 ];
 
@@ -194,7 +193,7 @@ export function openOnboardingTour(stepIdx = 0) {
   const st = TOUR_STEPS[idx];
   const dots = TOUR_STEPS.map((_, i) => `<span class="tour-dot ${i === idx ? 'active' : ''}"></span>`).join('');
   openModal(
-    `❓ ${st.title}`,
+    st.title,
     `<div style="font-size:var(--fs-md); line-height:1.65;">${st.body}</div><div class="tour-step-dots">${dots}</div>`,
     [
       ...(idx > 0 ? [{ label: '← Trước', onClick: () => openOnboardingTour(idx - 1) }] : []),
@@ -229,21 +228,9 @@ export function __init() {
     });
   })();
   document.getElementById('btnOnboardingTour').addEventListener('click', () => openOnboardingTour(0));
-  document.getElementById('mobActTour').addEventListener('click', () => {
-    document.getElementById('mobileMoreMenu').classList.remove('open');
-    openOnboardingTour(0);
-  });
   document.getElementById('mobActLoupe').addEventListener('click', (e) => {
     state.mobileLoupeEnabled = !state.mobileLoupeEnabled;
-    e.currentTarget.textContent = state.mobileLoupeEnabled ? '🔍 Kính lúp: Bật' : '🔍 Kính lúp: Tắt';
+    e.currentTarget.classList.toggle('active', state.mobileLoupeEnabled);
     showToast(state.mobileLoupeEnabled ? 'Đã bật Kính lúp bắt điểm' : 'Đã tắt Kính lúp bắt điểm');
-  });
-  document.getElementById('mobActDock').addEventListener('click', (e) => {
-    const dock = document.getElementById('mobileDock');
-    if (!dock) return;
-    const hidden = dock.style.display === 'none';
-    dock.style.display = hidden ? '' : 'none';
-    e.currentTarget.textContent = hidden ? '📱 Thanh Dock: Bật' : '📱 Thanh Dock: Ẩn';
-    resizeCanvas();
   });
 }

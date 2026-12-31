@@ -234,7 +234,7 @@ export function __init() {
         e.preventDefault();
         e.stopPropagation();
       } else if (it && it.locked) {
-        showToast('Ảnh đang khóa — bấm 🔓 để mở khóa trước khi đổi cỡ');
+        showToast('Ảnh đang khóa — bấm hình ổ khóa để mở trước khi đổi cỡ');
       }
       return;
     }

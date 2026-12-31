@@ -5,7 +5,6 @@ import { state } from '../app/state.js';
 
 import { resizeCanvas } from './controls.js';
 import { scheduleSettingsSync } from '../storage/autosave.js';
-import { openThemeModModal } from './theme-mod.js';
 import { finalizeLocusSelection } from '../tools/locus.js';
 
 // === v12: DARK MODE CONTROLLER ===
@@ -49,10 +48,6 @@ export function hitTestInkStroke(sx, sy) {
 
 // Khởi tạo: các lệnh có tác dụng phụ của module này, main.js gọi theo thứ tự cố định.
 export function __init() {
-  document.getElementById('mobActThemeMod').addEventListener('click', () => {
-    document.getElementById('mobileMoreMenu').classList.remove('open');
-    openThemeModModal();
-  });
   document.getElementById('btnHideTopbar').addEventListener('click', toggleTopbarVisibility);
   document.getElementById('btnShowTopbar').addEventListener('click', toggleTopbarVisibility);
   onKey('dark-mode#1', (e) => {
