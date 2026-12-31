@@ -35,7 +35,8 @@
 ## Giao diện
 
 - `styles.css` chia 5 mục: biến, khung trang, vùng vẽ, thành phần dùng chung, nội dung. Đổi màu / cỡ chữ / bo góc thì sửa **biến** ở mục 1; Sáng và Tối chỉ khác nhau ở khối biến.
-- Chỉ có một thanh điều hướng (`.rail`): cột trái trên máy tính, thanh dưới trên điện thoại (từ 780px trở xuống).
+- Điện thoại có giao diện riêng: một thanh ngang (`ui/phone-bar.js`), mỗi nút là một nhóm công cụ. Khay xổ ra chính là `#sidebar` của máy tính ở chế độ `.solo`, menu chính là `.topbar` + `.rail`; vì vậy thêm công cụ hay mục menu chỉ cần sửa một nơi.
+- Điều kiện dùng giao diện điện thoại nằm ở **hai chỗ phải giống nhau**: `PHONE_QUERY` trong `app/viewport.js` và khối `ĐIỆN THOẠI` trong `styles.css`. Trong JS luôn hỏi `isPhone()`, không so `window.innerWidth`.
 - Thêm công cụ mới: thêm một nút `.tool-btn` trong `#toolCats` (index.html) và một icon cùng mã trong `ui/icons.js`. Kiểm thử `layout.spec.js` báo đỏ nếu thiếu icon hoặc tên.
 - Icon chung nằm trong `<svg class="sprite">` ở index.html, gọi bằng `icon('tên')`. Không dùng emoji làm icon.
 

@@ -1,6 +1,6 @@
 // =========================================================================
 // Phiên bản ứng dụng — chỉ sửa ở đây (hiện trong Cài đặt và trong file dự án / sao lưu).
-export const APP_VERSION = '16.1.0';
+export const APP_VERSION = '16.2.0';
 
 // 0. CẤU HÌNH GOOGLE DRIVE SYNC (v9)
 // Dán OAuth 2.0 Client ID của bạn từ Google Cloud Console vào dòng dưới đây

@@ -4,6 +4,7 @@
 //   'project:dirty'  (source)      — dự án vừa có thay đổi cần lưu
 //   'doc:changed'    ({reason})    — dữ liệu bài (hình, ghi chú, Oxy) vừa đổi qua engine
 //   'frame:rendered' ()            — vừa vẽ xong một khung hình
+//   'toolbox:changed' ()           — vừa đổi công cụ ẩn/hiện, ghim hoặc thứ tự nhóm
 const listeners = new Map();
 
 export function onEvent(name, fn) {

@@ -1,3 +1,4 @@
+import { isPhone } from '../app/viewport.js';
 import { renderToolIcons } from './icons.js';
 import { onKey } from '../app/keyboard.js';
 import { canvas, engine, scheduler } from '../app/context.js';
@@ -82,7 +83,7 @@ export async function initApp() {
       applyOrientationMode(savedOri);
     }
   } catch (_) {}
-  document.getElementById('sidebar').classList.toggle('collapsed', window.innerWidth <= 780 || window.innerHeight <= 500 || !uiLayoutPrefs.panelOpen);
+  document.getElementById('sidebar').classList.toggle('collapsed', isPhone() || !uiLayoutPrefs.panelOpen);
   resizeCanvas();
   const hadSession = restoreAuthSession();
   updateAuthUI();

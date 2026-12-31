@@ -1,3 +1,4 @@
+import { isPhone } from '../app/viewport.js';
 import { state } from '../app/state.js';
 import { showToast } from '../tools/interaction.js';
 import { closeModal, copyText, openModal } from '../export/exporters.js';
@@ -188,13 +189,19 @@ export const TOUR_STEPS = [
   },
 ];
 
+// Trên điện thoại thanh công cụ khác hẳn, nên hai bước đầu có nội dung riêng.
+const PHONE_STEPS = {
+  0: 'Thanh ngang ở trên là toàn bộ công cụ. Chạm một nhóm, ví dụ <strong>Đường</strong>, để xổ các công cụ của nhóm; chọn xong khay tự đóng. Vuốt ngang để xem thêm nhóm, chạm <strong>Tìm</strong> để tìm theo tên, không cần dấu.',
+  1: '<strong>Menu</strong> chứa danh sách đối tượng, bài đã lưu, LaTeX / PDF và cài đặt. Kéo bằng <strong>một ngón</strong> để dời điểm hoặc khung nhìn, chụm <strong>hai ngón</strong> để phóng to. Hoàn tác và làm lại nằm ở góc dưới bên phải.',
+};
+
 export function openOnboardingTour(stepIdx = 0) {
   let idx = Math.max(0, Math.min(TOUR_STEPS.length - 1, stepIdx));
   const st = TOUR_STEPS[idx];
   const dots = TOUR_STEPS.map((_, i) => `<span class="tour-dot ${i === idx ? 'active' : ''}"></span>`).join('');
   openModal(
     st.title,
-    `<div style="font-size:var(--fs-md); line-height:1.65;">${st.body}</div><div class="tour-step-dots">${dots}</div>`,
+    `<div style="font-size:var(--fs-md); line-height:1.65;">${(isPhone() && PHONE_STEPS[stepIdx]) || st.body}</div><div class="tour-step-dots">${dots}</div>`,
     [
       ...(idx > 0 ? [{ label: '← Trước', onClick: () => openOnboardingTour(idx - 1) }] : []),
       idx < TOUR_STEPS.length - 1

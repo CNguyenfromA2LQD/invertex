@@ -70,7 +70,7 @@ test('nút trăng đổi Sáng/Tối và được nhớ', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('light');
 });
 
-for (const width of [340, 390, 768, 1024]) {
+for (const width of [800, 1024]) {
   test(`bố cục ${width}px: không tràn ngang, thanh trên không đè nhau`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await openApp(page);

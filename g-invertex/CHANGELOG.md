@@ -1,5 +1,14 @@
 # Nhật ký thay đổi
 
+## 16.2.0 — 2026-12-31
+
+Giao diện riêng cho điện thoại.
+
+- Một thanh ngang duy nhất ở trên: Menu, Kéo, các nhóm công cụ (vuốt ngang), Tìm. Chạm một nhóm để xổ công cụ; chọn xong khay tự đóng. Bỏ thanh dưới và thanh nhanh trên điện thoại.
+- Mỗi nhóm nhớ công cụ dùng gần nhất: chạm nhóm rồi vẽ ngay, không phải chọn lại.
+- Hoàn tác / Làm lại / Về gốc ở góc dưới phải. Đối tượng, So sánh, Cài đặt và bảng tùy chỉnh đối tượng trượt lên từ đáy.
+- Hỗ trợ xoay ngang; nút chạm từ 44px; hướng dẫn nhanh có nội dung riêng cho điện thoại.
+
 ## 16.1.0 — 2026-12-31
 
 Thiết kế lại giao diện. Công cụ, phím tắt và định dạng file giữ nguyên.

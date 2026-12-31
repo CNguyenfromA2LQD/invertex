@@ -1,3 +1,4 @@
+import { isPhone } from '../app/viewport.js';
 import { getToolName } from '../ui/toolbox.js';
 import { icon } from '../ui/icons.js';
 import { escapeHtml, safeColor } from '../app/dom.js';
@@ -263,7 +264,7 @@ export function setTool(tool) {
   canvas.classList.toggle('cursor-cross', tool !== 'move');
   const ib = document.getElementById('inkBar'); if (ib) ib.classList.toggle('open', tool === 'free_ink');
   const lcBtn = document.getElementById('btnConfirmLocus'); if (lcBtn && tool !== 'locus') lcBtn.classList.remove('visible');
-  if (window.innerWidth <= 780) setSidebarOpen(false);
+  if (isPhone()) setSidebarOpen(false);
   updateHint();
   scheduler.requestRender();
   emit('tool:changed', tool);

@@ -1,3 +1,4 @@
+import { isPhone } from '../app/viewport.js';
 // === v15.2: DRAGGABLE FLOATING WINDOWS / MODALS / POPOVERS ===
 
 // Khởi tạo: các lệnh có tác dụng phụ của module này, main.js gọi theo thứ tự cố định.
@@ -8,6 +9,7 @@ export function __init() {
     let dragState = null;
 
     document.addEventListener('pointerdown', (e) => {
+      if (isPhone()) return; // trên điện thoại các bảng nằm cố định sát mép
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       if (e.target.closest('button, input, select, textarea, a, [contenteditable]')) return;
       const handle = e.target.closest(HANDLE_SEL);

@@ -1,3 +1,4 @@
+import { emit } from '../app/events.js';
 import { uiState } from '../app/ui-state.js';
 import { setTool, showToast } from '../tools/interaction.js';
 import { closeModal, openModal } from '../export/exporters.js';
@@ -110,6 +111,7 @@ export function applyToolboxConfig() {
     btn.classList.toggle('hidden-tool', t !== 'move' && Boolean(toolboxConfig.hiddenTools[t]));
   });
   renderQuickbar();
+  emit('toolbox:changed');
 }
 
 export function openCustomizeToolboxModal() {

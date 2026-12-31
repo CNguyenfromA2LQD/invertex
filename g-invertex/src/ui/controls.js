@@ -1,3 +1,4 @@
+import { isPhone } from '../app/viewport.js';
 import { saveUiLayoutPrefs, uiLayoutPrefs } from './layout-custom.js';
 import { safeColor, sanitizeLabel } from '../app/dom.js';
 import { onEvent } from '../app/events.js';
@@ -21,11 +22,8 @@ import { scheduleSettingsSync } from '../storage/autosave.js';
 
 export function setSidebarOpen(open) {
   const sb = document.getElementById('sidebar');
-  const bd = document.getElementById('sidebarBackdrop');
   sb.classList.toggle('collapsed', !open);
-  const isPhone = window.innerWidth <= 780;
-  bd.classList.toggle('open', open && isPhone);
-  if (!isPhone && uiLayoutPrefs.panelOpen !== open) { uiLayoutPrefs.panelOpen = open; saveUiLayoutPrefs(); }
+  if (!isPhone() && uiLayoutPrefs.panelOpen !== open) { uiLayoutPrefs.panelOpen = open; saveUiLayoutPrefs(); }
   resizeCanvas();
 }
 
@@ -93,6 +91,13 @@ export function openStylePopover(node, sx, sy) {
 
   pop.classList.add('open');
   refreshPopCoords();
+  if (isPhone()) {
+    // Điện thoại: bảng nằm sát đáy (CSS lo vị trí), không che chỗ vừa chạm.
+    pop.classList.remove('win-drag-positioned');
+    pop.removeAttribute('style');
+    scheduler.requestRender();
+    return;
+  }
   const popW = pop.offsetWidth || 264, popH = pop.offsetHeight || (isPoint ? 220 : 268);
   const left = Math.max(8, Math.min(camera.width - popW - 8, sx + 14));
   const top = Math.max(48, Math.min(camera.height - popH - 8, sy - 20));
@@ -217,7 +222,6 @@ export function __init() {
   document.getElementById('btnToggleTools').addEventListener('click', () => {
     setSidebarOpen(document.getElementById('sidebar').classList.contains('collapsed'));
   });
-  document.getElementById('sidebarBackdrop').addEventListener('click', () => setSidebarOpen(false));
   document.getElementById('btnCustomizeTools').addEventListener('click', openCustomizeToolboxModal);
   document.getElementById('btnSidebarCustomize').addEventListener('click', openCustomizeToolboxModal);
   document.getElementById('btnFinishSession').addEventListener('click', clearInvSession);

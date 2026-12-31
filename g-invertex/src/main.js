@@ -45,6 +45,7 @@ import * as m37 from './ui/dark-mode.js';
 import * as m38 from './tools/locus.js';
 import * as m39 from './ui/perf-wiring.js';
 import * as m40 from './ui/tool-panel.js';
+import * as phoneBar from './ui/phone-bar.js';
 import * as m41 from './ui/draggable.js';
 import * as m42 from './ui/shortcuts.js';
 import * as m43 from './account/backup.js';
@@ -95,6 +96,7 @@ const modules = [
   ['tools/locus.js', m38],
   ['ui/perf-wiring.js', m39],
   ['ui/tool-panel.js', m40],
+  ['ui/phone-bar.js', phoneBar],
   ['ui/draggable.js', m41],
   ['ui/shortcuts.js', m42],
   ['account/backup.js', m43],

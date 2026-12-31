@@ -225,6 +225,20 @@ button { font-family: inherit; color: inherit; }
 .rail-btn.active { color: var(--accent); font-weight: 600; }
 .rail-btn.active .ico { background: var(--accent-soft); }
 
+/* Thanh công cụ điện thoại: chỉ hiện ở khối ĐIỆN THOẠI cuối phần 4 */
+.phonebar { display: none; }
+.phone-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: none; min-width: 48px; padding: 0 3px; border: none; background: transparent; color: var(--ink); font-size: var(--fs-xs); white-space: nowrap; cursor: pointer; }
+.phone-btn .ico { width: 24px; height: 24px; }
+.phone-ico { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 28px; border-radius: var(--r-pill); }
+.phone-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.phone-btn.has-tray .phone-ico::after { content: ""; position: absolute; right: 2px; bottom: 5px; border: 3px solid transparent; border-top-color: var(--muted); border-bottom: none; }
+.phone-btn.active,
+.phone-btn[aria-expanded="true"] { color: var(--accent); font-weight: 600; }
+.phone-btn.active .phone-ico { background: var(--accent-soft); }
+.phone-btn[aria-expanded="true"]::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--accent); }
+/* Chấm báo trên nút Menu khi bài chưa lưu được */
+.app:has(#saveStatusDot.dot-error) #btnPhoneMenu .ico { color: var(--danger); }
+
 /* Bảng bên: công cụ (trái), đối tượng (phải) */
 .sidebar,
 .drawer { display: flex; flex-direction: column; flex: none; min-height: 0; background: var(--panel); }
@@ -239,7 +253,6 @@ button { font-family: inherit; color: inherit; }
 .sidebar-resize-handle { width: 7px; margin: 0 -4px 0 -3px; flex: none; cursor: col-resize; z-index: 45; }
 .sidebar-resize-handle:hover,
 .sidebar-resize-handle.dragging { background: color-mix(in srgb, var(--accent) 35%, transparent); }
-.sidebar-backdrop { display: none; position: absolute; inset: 0; background: var(--scrim); z-index: 38; }
 
 .tool-search { display: flex; align-items: center; gap: var(--sp-2); flex: none; margin: 0 var(--sp-3) var(--sp-2); padding: 0 10px; border-radius: var(--r-md); background: var(--surface-2); color: var(--muted); border: 1px solid transparent; }
 .tool-search:focus-within { border-color: var(--accent); background: var(--surface); }
@@ -482,44 +495,116 @@ select { cursor: pointer; }
   .proj-title-input { width: 170px; }
 }
 
-@media (max-width: 780px) {
-  .topbar { gap: var(--sp-2); padding: 0 var(--sp-2) 0 var(--sp-3); }
-  .brand-name { display: none; }
+/* ---------- ĐIỆN THOẠI ----------
+   Điều kiện phải trùng PHONE_QUERY trong src/app/viewport.js.
+   Một thanh ngang ở trên; khay công cụ và menu xổ xuống từ thanh đó; bảng khác trượt lên từ đáy. */
+@media (max-width: 780px), (max-height: 500px) and (pointer: coarse) {
+  .app { position: relative; padding-top: env(safe-area-inset-top, 0px); }
+  .phonebar { display: flex; align-items: stretch; flex: none; height: 56px; padding: 0 2px; background: var(--panel); border-bottom: 1px solid var(--border); position: relative; z-index: 62; }
+  .phone-cats { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; border: solid var(--border); border-width: 0 1px; margin: 0 1px; }
+  .phone-cats.more-right { mask-image: linear-gradient(to left, transparent, #000 28px); }
+
+  /* Menu = thanh trên + thanh điều hướng của máy tính, gộp thành một bảng xổ */
+  .topbar,
+  .rail { display: none; }
+  .phone-menu-open .topbar { display: flex; position: absolute; top: calc(56px + env(safe-area-inset-top, 0px)); left: 0; right: 0; height: 56px; gap: 6px; padding: 0 var(--sp-2); z-index: 61; }
+  .brand { display: none; }
   .proj-bar { padding-left: 0; border-left: none; }
-  .proj-title-input { flex: 1; width: 0; }
+  .proj-title-input { flex: 1; width: 0; height: 40px; background: var(--surface-2); }
   .btn-google-signin span,
-  #userShortName { display: none; }
-  .btn-google-signin { width: 34px; padding: 0; }
-
-  .workspace { flex-direction: column-reverse; }
-  .rail { flex-direction: row; width: 100%; padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)); border-right: none; border-top: 1px solid var(--border); background: var(--panel); }
-  .rail-btn { flex: 1; min-width: 0; min-height: 48px; padding: 3px 0; white-space: nowrap; }
+  #userShortName,
+  #saveStatusText { display: none; }
+  .btn-google-signin { width: 40px; padding: 0; }
+  .topbar-actions .btn,
+  .topbar-actions .icon-btn { height: 40px; }
+  .phone-menu-open .rail { display: flex; flex-direction: row; position: absolute; top: 56px; left: 0; right: 0; width: auto; padding: 6px var(--sp-2) 10px; background: var(--panel); border-right: none; border-bottom: 1px solid var(--border); border-radius: 0 0 16px 16px; box-shadow: var(--shadow-lg); z-index: 59; }
+  .rail-btn { flex: 1; min-width: 0; min-height: 54px; white-space: nowrap; }
   .rail-spacer,
-  #btnOnboardingTour { display: none; }
+  #btnToggleTools,
+  #btnHideTopbar,
+  .topbar-restore { display: none; }
 
-  .sidebar,
-  .drawer { position: absolute; left: 0; right: 0; bottom: calc(57px + env(safe-area-inset-bottom, 0px)); width: auto; height: min(62%, 460px); border: none; border-top: 1px solid var(--border); border-radius: 16px 16px 0 0; box-shadow: var(--shadow-lg); z-index: 40; }
-  .drawer { bottom: 0; z-index: 1400; }
-  .sidebar-backdrop.open { display: block; }
+  /* Khay công cụ xổ ngay dưới thanh */
+  .sidebar { position: absolute; top: 0; left: 0; right: 0; width: auto; max-height: min(100%, 440px); border: none; border-radius: 0 0 16px 16px; box-shadow: var(--shadow-lg); z-index: 40; }
+  .sidebar .panel-head,
   .sidebar-resize-handle { display: none; }
-  .quickbar { left: 8px; top: 8px; max-width: calc(100% - 136px); }
-  .canvas-actions { right: 8px; top: 8px; }
-  .hint-pill { font-size: var(--fs-sm); }
+  .tool-search { margin-top: 10px; }
+  .tool-search input { height: 42px; font-size: var(--fs-xl); }
+  .tool-cats { padding: 4px var(--sp-2) 10px; }
+  .tool-cat-head { min-height: 44px; }
+  .tool-grid { grid-template-columns: repeat(auto-fill, minmax(82px, 1fr)); padding-bottom: 0; }
+  .tool-btn { min-height: 68px; font-size: var(--fs-sm); }
+  .sidebar.solo .tool-search,
+  .sidebar.solo .tool-cat-head,
+  .sidebar.solo .tool-cat:not(.solo-open) { display: none; }
+  .sidebar.solo .tool-cat.solo-open .tool-grid { display: grid; }
+  .sidebar.solo .tool-grid:empty { display: none; }
+
+  /* Vùng vẽ: hoàn tác ở góc dưới phải, vừa tầm ngón cái */
+  .quickbar,
   .readout { display: none; }
+  .canvas-actions,
+  .app.topbar-hidden .canvas-actions { top: auto; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .canvas-actions .icon-btn { width: 44px; height: 42px; }
+  .stage-overlay,
+  .hint-top .stage-overlay { top: 8px; bottom: auto; flex-direction: column-reverse; }
+  .hint-pill { font-size: var(--fs-sm); }
+  .cancel-step-btn { height: 38px; }
+  .ink-bar,
+  .hint-top .ink-bar { bottom: calc(68px + env(safe-area-inset-bottom, 0px)); }
+  .ink-bar { gap: 5px; padding: 6px 8px; }
+  .ink-bar .mini-btn { min-height: 36px; padding: 2px 4px; }
+  .ink-dot { width: 24px; height: 24px; }
+  #btnInkUndo,
+  #btnInkRedo { display: none; } /* đã có ở góc dưới phải */
+  #inkSizeSlider { width: 52px !important; }
+
+  /* Các bảng trượt lên từ đáy */
+  .drawer { position: absolute; left: 0; right: 0; bottom: 0; width: auto; height: min(62%, 460px); border: none; }
   .settings-popover,
-  .perf-popover { left: 8px; right: 8px; bottom: calc(65px + env(safe-area-inset-bottom, 0px)); width: auto; }
-  .settings-popover { max-height: 72dvh; }
+  .perf-popover { left: 0; right: 0; bottom: 0; width: auto; }
+  .settings-popover { max-height: 78dvh; }
+  .compare-panel { left: 0; right: 0; bottom: 0; width: auto; max-height: 46%; }
+  .style-popover { left: 0; right: 0; bottom: 0; width: auto; gap: 8px; z-index: 1300; }
+  .drawer,
+  .settings-popover,
+  .perf-popover,
+  .compare-panel,
+  .style-popover { border-width: 1px 0 0; border-radius: 16px 16px 0 0; box-shadow: var(--shadow-lg); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  .drawer { z-index: 45; }
+  .style-popover,
+  .perf-popover { padding: 10px 14px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .pop-name-input { height: 40px; font-size: var(--fs-xl); }
+  .pop-swatches { display: flex; justify-content: space-between; gap: 4px; overflow-x: auto; padding: 5px 4px; scrollbar-width: none; }
+  .swatch-btn { width: 26px; height: 26px; flex: none; }
+  .dash-btn { height: 36px; }
+  .pop-row { min-height: 32px; }
+  .pop-act-btn { height: 42px; font-size: var(--fs-md); }
+  .panel-head .icon-btn,
+  .pop-head .icon-btn,
+  .compare-head .icon-btn,
+  .modal-head .icon-btn,
+  .dgs-modal-header .icon-btn { width: 42px; height: 42px; }
+  .obj-item { min-height: 50px; }
+  .obj-actions .mini-btn { width: 40px; height: 40px; }
   .set-toggle,
   .set-row,
-  .set-field { min-height: 42px; }
+  .set-field { min-height: 44px; }
   .toast { bottom: 76px; }
 }
 
-@media (max-height: 500px) and (orientation: landscape) {
-  .topbar { height: 42px; }
-  .rail-btn { padding: 2px; }
-  .rail-btn span,
-  .readout { display: none; }
+/* Điện thoại xoay ngang: thanh thấp hơn, bảng gọn sang một bên để còn thấy hình */
+@media (max-height: 500px) and (pointer: coarse) {
+  .phonebar { height: 48px; }
+  .phone-btn > span:last-child { display: none; }
+  .phone-menu-open .topbar { top: 48px; }
+  .drawer,
+  .settings-popover,
+  .compare-panel,
+  .style-popover { left: auto; width: 340px; }
+  .drawer { height: 100%; border-radius: 16px 0 0 0; }
+  .settings-popover { max-height: calc(100dvh - 48px); }
+  .style-popover { max-height: 100%; overflow-y: auto; }
 }
 
 /* =====================================================================
